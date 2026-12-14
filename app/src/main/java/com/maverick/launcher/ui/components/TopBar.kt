@@ -101,7 +101,6 @@ fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp
     // Matirano staklo sa cistom belom ivicom: obris cifara iz fonta (Paint.getTextPath) spojen u jedan
     // oblik (Path union), pa se crta samo spoljna kontura, bez linija koje se seku unutar cifara.
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val edge = with(density) { 1.4.dp.toPx() }
     val px = with(density) { size.toPx() }
     val pad = with(density) { 3.dp.toPx() }
     val glyphs = remember(text, px) {
@@ -127,17 +126,11 @@ fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp
             drawPath(
                 outline,
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.50f),
-                    0.5f to Color.White.copy(alpha = 0.36f),
-                    1f to Color.White.copy(alpha = 0.28f),
+                    0f to Color.White.copy(alpha = 0.62f),
+                    0.5f to Color.White.copy(alpha = 0.46f),
+                    1f to Color.White.copy(alpha = 0.36f),
                     startY = 0f, endY = th,
                 ),
-            )
-            // cista bela ivica
-            drawPath(
-                outline,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.6f)), startY = 0f, endY = th),
-                style = Stroke(width = edge, join = androidx.compose.ui.graphics.StrokeJoin.Round),
             )
         }
     }

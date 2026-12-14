@@ -48,7 +48,7 @@ Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`
 - Bubble wobble starts only if focus is held 110 ms (no wobble on pass-through focus). TV/music app changeable in Settings → Aplikacije.
 - No dock (nor handle) on settings screens and Bioskop/search (`Screen.noDock`).
 - Settings sub-pages = `SettingsSplitPage` (SettingsSplit.kt): categories left, OK/Right moves focus to the options on the right (SwitchRow, CheckRow, DropdownRow, ReorderRow up/down, ActionRow); Back returns left.
-- Clock = `GlassClockText`: frosted glass digits with a clean white outline; glyph outlines from `Paint.getTextPath` merged with `Path.op(UNION)` so no lines cross inside digits (not `getPathForRange`, that returns selection boxes). Not dot-matrix.
+- Clock = `GlassClockText`: frosted glass digits (no outline); glyph outlines from `Paint.getTextPath` merged with `Path.op(UNION)` so no lines cross inside digits (not `getPathForRange`, that returns selection boxes). Not dot-matrix.
 - Dock long-press OK on an app → menu (App info / move left-right / choose icon / remove); D-pad Up closes an on-demand dock. Overlays live in `ui/components/Overlays.kt` (dock menu, icon picker, PIN pad, first-run prompt).
 - App lock: 4-digit PIN (Settings → Aplikacije); `LauncherViewModel.launchGuarded` wraps every launch.
 - First run asks "let Maverick set everything up" → `autoSetup` (snapshot, HOME role, disable stock launchers, drop other launchers' accessibility services); Opšte → "Vrati podešavanja na staro" reverts.
