@@ -124,7 +124,15 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         .mapLatest { (q, inst) -> q to runCatching { contentRepository.search(q, settings.value, inst) }.getOrDefault(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "" to emptyList())
 
-    val searchResults: StateFlow<List<SearchResult>> = searchState.map { it.second }
+    /** true = pretraga iz Tube (sa telefona): samo YouTube rezultati. */
+    private val _searchTube = MutableStateFlow(false)
+    private val _searchGo = MutableStateFlow(0)
+    val searchGo: StateFlow<Int> = _searchGo.asStateFlow()
+
+    val searchResults: StateFlow<List<SearchResult>> = combine(searchState, _searchTube) { st, tube ->
+        if (!tube) st.second
+        else st.second.filter { r -> r.source.packageNames.any { it in com.maverick.launcher.data.Providers.SMARTTUBE.packageNames || it in com.maverick.launcher.data.Providers.YOUTUBE.packageNames } || r.item.origin == com.maverick.launcher.data.Providers.YOUTUBE }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val searching: StateFlow<Boolean> = combine(_searchQuery, searchState) { q, done -> q.trim().length >= 2 && q != done.first }
@@ -294,7 +302,17 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun closeDock() { _dockVisible.value = false }
 
+    /** Pretraga sa telefona: kao Bioskop → Pretraga (Filmovi/Serije) ili Bioskop → Tube (samo YouTube). */
+    fun remoteSearch(req: com.maverick.launcher.remote.RemoteSearch) {
+        _searchTube.value = req.tube
+        _mediaTab.value = if (req.tube) MediaTab.YOUTUBE else if (_mediaTab.value == MediaTab.SERIES) MediaTab.SERIES else MediaTab.MOVIES
+        _searchQuery.value = req.query
+        if (_screen.value != Screen.SEARCH) { _screen.value = Screen.SEARCH; _dockVisible.value = false }
+        if (req.go) _searchGo.value++
+    }
+
     fun openScreen(screen: Screen) {
+        if (screen == Screen.SEARCH) _searchTube.value = false
         _screen.value = screen
         _dockVisible.value = false
     }

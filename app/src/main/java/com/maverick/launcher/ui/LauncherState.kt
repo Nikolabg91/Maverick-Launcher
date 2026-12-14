@@ -70,6 +70,8 @@ data class LauncherUiState(
     val showRemoteQr: Boolean = false,
     val appPicker: AppPickerRequest? = null,
     val searching: Boolean = false,
+    /** Povecava se kad telefon posalje ENTER: fokus prelazi na rezultate. */
+    val searchGo: Int = 0,
     val musicSourcePicker: MusicSourcePicker? = null,
     val systemAction: SystemActionState = SystemActionState(),
 ) {

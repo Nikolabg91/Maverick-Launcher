@@ -1,12 +1,15 @@
 package com.maverick.remote
 
-import android.view.KeyEvent
-import androidx.compose.foundation.background
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,14 +25,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
-import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,37 +40,39 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /**
- * Tastatura: sve sto se kuca odmah se salje na TV (u polje koje je tamo u fokusu).
- * Brisanje salje DEL, "Enter" salje ENTER (npr. pokrece pretragu).
+ * Pretraga na TV-u (Maverick): klizac gore bira Filmovi/Serije (Bioskop → Pretraga)
+ * ili Tube (samo YouTube). Upit se salje uzivo dok kucas; Pretrazi = fokus na rezultate na TV-u.
  */
 @Composable
 fun KeyboardScreen(tv: Tv, send: (String) -> Unit, onClose: () -> Unit) {
-    var value by remember { mutableStateOf(TextFieldValue("")) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var tube by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    fun push() = send("S ${if (tube) "t" else "m"} $query")
     LaunchedEffect(Unit) {
         focus.requestFocus()
         keyboard?.show()
     }
-    fun update(next: TextFieldValue) {
-        val old = value.text
-        val new = next.text
-        // Razlika: obrisi ono sto se promenilo pa dokucaj ostatak.
-        val common = old.commonPrefixWith(new).length
-        repeat(old.length - common) { send("K ${KeyEvent.KEYCODE_DEL}") }
-        if (new.length > common) send("T " + new.substring(common).replace('\n', ' '))
-        value = next
+    // Uzivo, ali ne na svaki taster: kratka pauza spoji brzo kucanje u jednu poruku.
+    LaunchedEffect(query, tube) {
+        delay(if (query.isEmpty()) 0 else 120)
+        push()
     }
     Column(
         Modifier
@@ -75,62 +80,96 @@ fun KeyboardScreen(tv: Tv, send: (String) -> Unit, onClose: () -> Unit) {
             .imePadding()
             .padding(horizontal = 18.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(84.dp)) {
-            RemoteKey(CircleShape, onDown = {}, onUp = { keyboard?.hide(); onClose() }, modifier = Modifier.size(52.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(70.dp)) {
+            RemoteKey(CircleShape, onDown = {}, onUp = { keyboard?.hide(); onClose() }, modifier = Modifier.size(54.dp)) {
                 Glyph(Icons.AutoMirrored.Filled.ArrowBack, 24.dp)
             }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                BasicText("TASTATURA", style = TextStyle(Color.White, 19.sp, FontWeight.Bold, letterSpacing = 0.8.sp))
-                BasicText(tv.name.uppercase(), style = TextStyle(Color.White.copy(alpha = 0.6f), 12.sp, letterSpacing = 0.8.sp), maxLines = 1)
-            }
+            Spacer(Modifier.width(12.dp))
+            ScopeSlider(tube, { tube = it }, Modifier.weight(1f).height(54.dp))
         }
         Spacer(Modifier.height(18.dp))
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(76.dp)
-                .glass(RoundedCornerShape(22.dp))
+                .height(72.dp)
+                .glass(RoundedCornerShape(36.dp))
                 .padding(horizontal = 22.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (value.text.isEmpty()) {
-                BasicText("Kucaj ovde…", style = TextStyle(Color.White.copy(alpha = 0.38f), 22.sp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Filled.Search, 24.dp, 0.7f)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        BasicText(if (tube) "Pretraži YouTube…" else "Film ili serija…", style = TextStyle(Color.White.copy(alpha = 0.38f), 20.sp))
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it.replace('\n', ' ') },
+                        singleLine = true,
+                        textStyle = TextStyle(Color.White, 20.sp, FontWeight.Medium),
+                        cursorBrush = SolidColor(Color.White),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { push(); send("SG"); keyboard?.hide() }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    )
+                }
+                if (query.isNotEmpty()) {
+                    RemoteKey(CircleShape, onDown = {}, onUp = { query = "" }, modifier = Modifier.size(38.dp), strength = 0.6f) {
+                        Glyph(Icons.Filled.Close, 18.dp)
+                    }
+                }
             }
-            BasicTextField(
-                value = value,
-                onValueChange = ::update,
-                singleLine = true,
-                textStyle = TextStyle(Color.White, 22.sp, FontWeight.Medium),
-                cursorBrush = SolidColor(Color.White),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onAny = { send("K ${KeyEvent.KEYCODE_ENTER}") }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
         }
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            RemoteKey(RoundedCornerShape(50), onDown = {}, onUp = {
-                repeat(value.text.length) { send("K ${KeyEvent.KEYCODE_DEL}") }
-                value = TextFieldValue("")
-            }, modifier = Modifier.weight(1f).height(60.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(Icons.Filled.Close, 20.dp); Spacer(Modifier.width(8.dp))
-                    BasicText("OBRIŠI", style = TextStyle(Color.White, 15.sp, FontWeight.Medium, letterSpacing = 0.8.sp))
-                }
+        RemoteKey(
+            RoundedCornerShape(50),
+            onDown = {},
+            onUp = { push(); send("SG"); keyboard?.hide() },
+            modifier = Modifier.fillMaxWidth().height(60.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Filled.Search, 22.dp); Spacer(Modifier.width(10.dp))
+                BasicText("PRETRAŽI", style = TextStyle(Color.White, 16.sp, FontWeight.SemiBold, letterSpacing = 1.sp))
             }
-            RemoteKey(RoundedCornerShape(50), onDown = { send("D ${KeyEvent.KEYCODE_DEL}") }, onRepeat = {
-                send("R ${KeyEvent.KEYCODE_DEL}")
-                if (value.text.isNotEmpty()) value = TextFieldValue(value.text.dropLast(1), TextRange(value.text.length - 1))
-            }, onUp = {
-                send("U ${KeyEvent.KEYCODE_DEL}")
-                if (value.text.isNotEmpty()) value = TextFieldValue(value.text.dropLast(1), TextRange(value.text.length - 1))
-            }, modifier = Modifier.size(76.dp, 60.dp)) { Glyph(Icons.Filled.Backspace, 22.dp) }
-            RemoteKey(RoundedCornerShape(50), onDown = {}, onUp = { send("K ${KeyEvent.KEYCODE_ENTER}") }, modifier = Modifier.weight(1f).height(60.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(Icons.AutoMirrored.Filled.KeyboardReturn, 20.dp); Spacer(Modifier.width(8.dp))
-                    BasicText("ENTER", style = TextStyle(Color.White, 15.sp, FontWeight.Medium, letterSpacing = 0.8.sp))
+        }
+    }
+}
+
+/** Klizac sa dve opcije (kao tabovi u Bioskopu): stakleni kruzic klizi oprugom ispod izabrane. */
+@Composable
+private fun ScopeSlider(tube: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    var width by remember { mutableStateOf(0) }
+    val pos by animateFloatAsState(if (tube) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 520f), label = "scope")
+    Box(
+        modifier
+            .glass(RoundedCornerShape(50), strength = 0.75f)
+            .onSizeChanged { width = it.width }
+            .pointerInput(Unit) {
+                detectTapGestures { o ->
+                    val t = o.x > size.width / 2f
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onChange(t)
                 }
+            },
+    ) {
+        val inset = with(density) { 5.dp.toPx() }
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(0.5f)
+                .padding(5.dp)
+                .graphicsLayer { translationX = (width / 2f - inset * 0f) * pos }
+                .glass(RoundedCornerShape(50), 1f, strength = 1.2f),
+        )
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                BasicText("FILMOVI / SERIJE", style = TextStyle(Color.White.copy(alpha = 0.5f + 0.5f * (1f - pos)), 13.sp, FontWeight.SemiBold, letterSpacing = 0.8.sp))
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                BasicText("TUBE", style = TextStyle(Color.White.copy(alpha = 0.5f + 0.5f * pos), 13.sp, FontWeight.SemiBold, letterSpacing = 0.8.sp))
             }
         }
     }

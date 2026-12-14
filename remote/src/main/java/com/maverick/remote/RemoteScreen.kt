@@ -118,13 +118,11 @@ fun RemoteScreen(
         ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 6.dp)) {
                 Header(tv, link, onDisconnect, onRescan)
-                Spacer(Modifier.height(16.dp))
-                Hairline(Modifier.fillMaxWidth().height(1.dp))
-                Row(Modifier.fillMaxWidth().height(470.dp)) {
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth().height(490.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) { DPad(send) }
-                        Hairline(Modifier.fillMaxWidth().height(1.dp).padding(end = 8.dp))
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(30.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Pill(Icons.Filled.Menu, "MENU", KeyEvent.KEYCODE_MENU, send, Modifier.width(122.dp))
                             SmallSquare(Icons.Filled.SkipPrevious, "PREVIOUS", KeyEvent.KEYCODE_MEDIA_PREVIOUS, send)
@@ -136,13 +134,12 @@ fun RemoteScreen(
                             Pill(Icons.Filled.Home, "HOME", KeyEvent.KEYCODE_HOME, send, Modifier.width(122.dp))
                         }
                     }
-                    Hairline(Modifier.width(1.dp).fillMaxHeight(), vertical = true)
-                    Box(Modifier.width(84.dp).fillMaxHeight().padding(vertical = 30.dp), contentAlignment = Alignment.Center) {
+                    // Klizac jacine je odvojen udesno, uz ivicu ekrana.
+                    Box(Modifier.width(78.dp).fillMaxHeight().offset(x = 10.dp).padding(vertical = 22.dp), contentAlignment = Alignment.CenterEnd) {
                         VolumeSlider(volume, send)
                     }
                 }
-                Hairline(Modifier.fillMaxWidth().height(1.dp))
-                Spacer(Modifier.height(30.dp))
+                Spacer(Modifier.height(34.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Box(Modifier.size(7.dp).glowDot(0.9f))
                     PlayPause(send)
@@ -166,34 +163,33 @@ private fun Header(tv: Tv, link: Link, onDisconnect: () -> Unit, onRescan: () ->
     Box(
         Modifier
             .fillMaxWidth()
-            .height(84.dp)
-            .glass(RoundedCornerShape(20.dp)),
+            .height(58.dp)
+            .glass(RoundedCornerShape(29.dp)),
     ) {
-        Column(Modifier.align(Alignment.CenterStart).padding(start = 20.dp, end = 64.dp)) {
-            BasicText((tv.wifi ?: "Wi-Fi").uppercase(), style = label(19f, FontWeight.Bold, spacing = 0.8f), maxLines = 1)
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Tacka stanja veze: puna = povezano, pulsira = povezivanje.
-                val a = when (link) { Link.CONNECTED -> 0.95f; Link.CONNECTING -> pulse.value; else -> 0.25f }
-                Box(Modifier.size(6.dp).background(White.copy(alpha = a), CircleShape))
-                Spacer(Modifier.width(7.dp))
-                BasicText(
-                    if (link == Link.DENIED) "KOD JE ISTEKAO · SKENIRAJ PONOVO" else tv.name.uppercase(),
-                    style = label(12f, alpha = 0.62f, spacing = 0.8f), maxLines = 1,
-                )
-            }
+        Row(Modifier.align(Alignment.CenterStart).padding(start = 20.dp, end = 58.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Tacka stanja veze: puna = povezano, pulsira = povezivanje.
+            val a = when (link) { Link.CONNECTED -> 0.95f; Link.CONNECTING -> pulse.value; else -> 0.25f }
+            Box(Modifier.size(7.dp).background(White.copy(alpha = a), CircleShape))
+            Spacer(Modifier.width(10.dp))
+            BasicText(tv.wifi ?: "Wi-Fi", style = label(16f, FontWeight.Bold, spacing = 0.3f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            BasicText("  ·  ", style = label(14f, alpha = 0.4f))
+            BasicText(
+                if (link == Link.DENIED) "Skeniraj kod ponovo" else tv.name,
+                style = label(14f, alpha = 0.62f, spacing = 0.2f), maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
         }
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 10.dp)
+                .padding(end = 6.dp)
                 .size(44.dp)
                 .clickable(remember { MutableInteractionSource() }, indication = null) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
             Glyph(Icons.Filled.MoreVert, 24.dp, 0.9f)
             if (menu) {
-                Popup(alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, 120), onDismissRequest = { menu = false }, properties = PopupProperties(focusable = true)) {
+                Popup(alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, 110), onDismissRequest = { menu = false }, properties = PopupProperties(focusable = true)) {
                     var shown by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) { shown = true }
                     AnimatedVisibility(
@@ -209,7 +205,7 @@ private fun Header(tv: Tv, link: Link, onDisconnect: () -> Unit, onRescan: () ->
                                 .padding(vertical = 6.dp),
                         ) {
                             MenuItem("Skeniraj kod ponovo") { menu = false; onRescan() }
-                            Hairline(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 14.dp))
+                            Spacer(Modifier.height(2.dp))
                             MenuItem("Prekini vezu") { menu = false; onDisconnect() }
                         }
                     }
@@ -304,28 +300,58 @@ private fun SmallSquare(icon: ImageVector, text: String, code: Int, send: (Strin
     }
 }
 
+/**
+ * Play/Pause: jedan stakleni prekidac. Dodir prebaci kruzic (oprugom) na drugu stranu
+ * i posalje PLAY ili PAUSE; kruzic stoji ispod trenutnog stanja.
+ */
 @Composable
 private fun PlayPause(send: (String) -> Unit) {
-    Box(Modifier.size(210.dp, 72.dp).glass(RoundedCornerShape(50), strength = 0.7f)) {
-        RemoteKey(
-            RoundedCornerShape(50),
-            onDown = { send("D ${KeyEvent.KEYCODE_MEDIA_PLAY}") },
-            onUp = { send("U ${KeyEvent.KEYCODE_MEDIA_PLAY}") },
-            modifier = Modifier.align(Alignment.CenterStart).padding(4.dp).size(140.dp, 64.dp),
-            strength = 0.01f,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Icons.Filled.PlayArrow, 28.dp)
-                Spacer(Modifier.width(8.dp))
-                BasicText("PLAY", style = label(18f))
+    val view = LocalView.current
+    var playing by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
+    val pos by animateFloatAsState(if (playing) 0f else 1f, spring(dampingRatio = 0.68f, stiffness = 520f), label = "pp")
+    val press by animateFloatAsState(if (pressed) 1f else 0f, spring(stiffness = 1500f), label = "ppPress")
+    val w = 168.dp
+    val h = 72.dp
+    val knob = 60.dp
+    Box(
+        Modifier
+            .size(w, h)
+            .graphicsLayer { val k = 1f - 0.04f * press; scaleX = k; scaleY = k }
+            .glass(RoundedCornerShape(50), press * 0.6f, strength = 0.75f)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = {
+                        playing = !playing
+                        val code = if (playing) KeyEvent.KEYCODE_MEDIA_PLAY else KeyEvent.KEYCODE_MEDIA_PAUSE
+                        send("K $code")
+                    },
+                )
+            },
+    ) {
+        // Kruzic koji klizi
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .graphicsLayer { translationX = (6.dp + (w - knob - 12.dp) * pos).toPx() }
+                .size(knob)
+                .glass(CircleShape, 1f, strength = 1.2f),
+        )
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(start = 6.dp).size(knob), contentAlignment = Alignment.Center) {
+                Glyph(Icons.Filled.PlayArrow, 30.dp, 0.45f + 0.55f * (1f - pos))
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.padding(end = 6.dp).size(knob), contentAlignment = Alignment.Center) {
+                Glyph(Icons.Filled.Pause, 28.dp, 0.45f + 0.55f * pos)
             }
         }
-        RemoteKey(
-            CircleShape,
-            onDown = { send("D ${KeyEvent.KEYCODE_MEDIA_PAUSE}") },
-            onUp = { send("U ${KeyEvent.KEYCODE_MEDIA_PAUSE}") },
-            modifier = Modifier.align(Alignment.CenterEnd).padding(5.dp).size(60.dp),
-        ) { Glyph(Icons.Filled.Pause, 26.dp) }
     }
 }
 

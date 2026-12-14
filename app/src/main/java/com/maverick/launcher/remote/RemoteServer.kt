@@ -28,6 +28,9 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
+/** Pretraga sa telefona: [tube] = samo YouTube (Bioskop → Tube), inace Bioskop pretraga. [go] = predji na rezultate. */
+data class RemoteSearch(val tube: Boolean, val query: String, val go: Boolean = false)
+
 /** Stanje daljinskog za QR prozor. */
 data class RemoteState(
     val running: Boolean = false,
@@ -55,6 +58,13 @@ object RemoteServer {
     @Volatile private var injector: AdbShellStream? = null
     @Volatile private var injectorDadb: Dadb? = null
     private var virtualVolume = 500
+    private var lastSearch = RemoteSearch(false, "")
+
+    /** Pretrage sa telefona (launcher ih prikazuje na ekranu Pretraga). */
+    val searches = kotlinx.coroutines.flow.MutableSharedFlow<RemoteSearch>(extraBufferCapacity = 32)
+
+    /** Dovedi launcher na ekran (Home), npr. kad telefon pokrene pretragu iz druge aplikacije. */
+    fun pressHome() = injectorExec.execute { forward("K 3") }
 
     private class Client(val socket: Socket, val name: String, val out: OutputStreamWriter)
 
@@ -85,12 +95,16 @@ object RemoteServer {
     /** Osvezi IP/Wi-Fi (poziva QR prozor) i unapred pokreni ubacivanje tastera. */
     suspend fun refresh() {
         _state.value = _state.value.copy(host = localIp())
-        if (_state.value.wifiName == null) {
-            val ssid = LocalAdb.get(app).shellOrNull("cmd wifi status")
-                ?.let { Regex("connected to \"([^\"]+)\"").find(it)?.groupValues?.get(1) }
-            if (ssid != null) _state.value = _state.value.copy(wifiName = ssid)
-        }
+        refreshWifi()
         injectorExec.execute { ensureInjector() }
+    }
+
+    /** Ime Wi-Fi mreze (SSID) – shell ga vidi bez dozvole za lokaciju. */
+    private suspend fun refreshWifi() {
+        if (_state.value.wifiName != null) return
+        val ssid = LocalAdb.get(app).shellOrNull("cmd wifi status")
+            ?.let { Regex("connected to \"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+        if (ssid != null) _state.value = _state.value.copy(wifiName = ssid)
     }
 
     fun payload(s: RemoteState = _state.value): String? {
@@ -123,6 +137,7 @@ object RemoteServer {
             val name = hello.getOrNull(2)?.let { URLDecoder.decode(it, "UTF-8") } ?: "Telefon"
             client = Client(socket, name, out).also { clients += it }
             publishClients()
+            if (_state.value.wifiName == null) runCatching { kotlinx.coroutines.runBlocking { refreshWifi() } }
             val (vol, max) = volume()
             send(client, "OK ${deviceName}|${_state.value.wifiName.orEmpty()}|$vol|$max")
             injectorExec.execute { ensureInjector() }
@@ -150,6 +165,12 @@ object RemoteServer {
         when (line.firstOrNull()) {
             'P' -> send(c, "P")
             'V' -> setVolume(line.drop(2).trim().toIntOrNull() ?: return)
+            // "S m upit" / "S t upit" (Bioskop / Tube), "SG" = predji na rezultate.
+            'S' -> {
+                lastSearch = if (line.startsWith("SG")) lastSearch.copy(go = true)
+                else RemoteSearch(tube = line.getOrNull(2) == 't', query = line.drop(4))
+                searches.tryEmit(lastSearch)
+            }
             'D', 'R', 'U', 'K', 'T' -> injectorExec.execute { forward(line) }
         }
     }

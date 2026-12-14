@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,7 +76,16 @@ import com.maverick.launcher.ui.components.drawArtwork
 fun SearchScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: Boolean) {
     val strings = LocalStrings.current
     val field = remember { FocusRequester() }
+    val firstResult = remember { FocusRequester() }
     RestoreFocus(field, focusEnabled)
+    LaunchedEffect(state.searchGo) {
+        if (state.searchGo == 0) return@LaunchedEffect
+        // Rezultati mozda jos stizu: probaj par puta.
+        repeat(20) {
+            if (runCatching { firstResult.requestFocus() }.isSuccess && state.searchResults.isNotEmpty()) return@LaunchedEffect
+            kotlinx.coroutines.delay(150)
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         SectionHeader(
@@ -101,8 +112,8 @@ fun SearchScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled:
                     letterSpacing = 1.sp,
                 )
             }
-            items(state.searchResults, key = { "${it.item.id}-${it.source.id}" }) { result ->
-                SearchResultRow(result, focusEnabled) { actions.openContent(result.item, result.source) }
+            itemsIndexed(state.searchResults, key = { _, it -> "${it.item.id}-${it.source.id}" }) { i, result ->
+                SearchResultRow(result, focusEnabled, if (i == 0) Modifier.focusRequester(firstResult) else Modifier) { actions.openContent(result.item, result.source) }
             }
         }
     }
@@ -157,14 +168,14 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, requester: Foc
 }
 
 @Composable
-private fun SearchResultRow(result: SearchResult, focusEnabled: Boolean, onClick: () -> Unit) {
+private fun SearchResultRow(result: SearchResult, focusEnabled: Boolean, extra: Modifier = Modifier, onClick: () -> Unit) {
     val strings = LocalStrings.current
     val isYoutubeSearch = result.item.id == YOUTUBE_SEARCH_ID
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.02f else 1f, label = "row")
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier = Modifier
+        modifier = extra
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale

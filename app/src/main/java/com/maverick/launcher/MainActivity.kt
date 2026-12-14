@@ -51,6 +51,17 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = viewModel.onBack()
         })
 
+        // Pretraga sa telefona: ako je launcher u pozadini, prvo Home (dovede ga napred), pa pretraga.
+        lifecycleScope.launch {
+            com.maverick.launcher.remote.RemoteServer.searches.collect { req ->
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) viewModel.remoteSearch(req)
+                else {
+                    if (pendingSearch == null) com.maverick.launcher.remote.RemoteServer.pressHome()
+                    pendingSearch = req
+                }
+            }
+        }
+
         setContent {
             val vm = viewModel
             val settings by vm.settings.collectAsStateWithLifecycle()
@@ -77,6 +88,7 @@ class MainActivity : ComponentActivity() {
             val appPicker by vm.appPicker.collectAsStateWithLifecycle()
             val musicSourcePicker by vm.musicSourcePicker.collectAsStateWithLifecycle()
             val searching by vm.searching.collectAsStateWithLifecycle()
+            val searchGo by vm.searchGo.collectAsStateWithLifecycle()
             val systemAction by vm.systemAction.collectAsStateWithLifecycle()
             val strings = Strings.of(settings.language)
 
@@ -174,6 +186,7 @@ class MainActivity : ComponentActivity() {
                             appPicker = appPicker,
                             musicSourcePicker = musicSourcePicker,
                             searching = searching,
+                            searchGo = searchGo,
                             showSetupPrompt = !device.setupPromptShown,
                             systemAction = systemAction,
                         ),
@@ -197,6 +210,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var pendingSearch: com.maverick.launcher.remote.RemoteSearch? = null
+
     /** true dok je launcher sakriven iza druge aplikacije (onStop -> onStart). */
     private var stopped = false
     private var resumedAt = 0L
@@ -215,6 +230,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         resumedAt = android.os.SystemClock.uptimeMillis()
         viewModel.onResume()
+        // Pretraga sa telefona koja je stigla dok je bila otvorena druga aplikacija.
+        pendingSearch?.let { viewModel.remoteSearch(it); pendingSearch = null }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
