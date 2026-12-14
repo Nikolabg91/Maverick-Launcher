@@ -148,6 +148,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                                 focusEnabled = contentFocus,
                                 focusedIndex = homeFocus,
                                 onFocusedIndex = { homeFocus = it },
+                                dockOpen = dockShown,
                             )
                             Screen.MEDIA -> MediaScreen(state, actions, contentFocus)
                             Screen.SEARCH -> SearchScreen(state, actions, contentFocus)
@@ -172,6 +173,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
             animated = state.dockSettings.animated,
             grabFocus = mode == DockMode.ON_DEMAND,
             dockSize = state.dockSettings.size,
+            animation = state.dockSettings.animation,
             interactive = !overlayOpen,
             onClose = actions.closeDock.takeIf { mode == DockMode.ON_DEMAND },
             focusKey = dockFocusKey,

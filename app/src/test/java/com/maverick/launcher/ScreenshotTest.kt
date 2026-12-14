@@ -171,20 +171,20 @@ class ScreenshotTest {
     @Test
     fun homeSlider() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
 
-    @Test
-    fun homeTiles() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.TILES)))
-
-    @Test
-    fun mediaTiles() = shot(base.copy(screen = Screen.MEDIA, mediaTab = MediaTab.MOVIES, mediaFeed = demo.feedNow(MediaTab.MOVIES), settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.TILES)))
-
-    @Test
-    fun settingsTiles() = shot(base.copy(screen = Screen.SETTINGS, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.TILES)))
-
+    
+    
+    
     @Test
     fun settingsSlideBar() = shot(base.copy(screen = Screen.SETTINGS, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
 
     @Test
-    fun dockTiles() = shot(base.copy(dockVisible = true, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.TILES)))
+    fun dockSlider() = shot(base.copy(dockVisible = true, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
+
+    @Test
+    fun dockSwirl() = shot(base.copy(dockVisible = true, settings = LauncherSettings(dock = com.maverick.launcher.data.DockSettings(animation = com.maverick.launcher.data.DockAnimation.SWIRL))), preview = 0.4f)
+
+    @Test
+    fun bubblesDroplet() = shot(base, preview = 0.5f)
 
     @Test
     fun homeBigBubble() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.BLOB)))
@@ -200,7 +200,7 @@ class ScreenshotTest {
      * Paparazzi svaku sliku smanji na najvise 1000 px, pa ekran 1920x1080 (960x540 dp)
      * renderujemo u 4 dela i spajamo ih skriptom tools/stitch_screenshots.py.
      */
-    private fun shot(input: LauncherUiState, language: Language = Language.SR) {
+    private fun shot(input: LauncherUiState, language: Language = Language.SR, preview: Float? = null) {
         // Javne slike: bez lokacije (grada) u gornjoj traci.
         val state = input.copy(settings = input.settings.copy(status = input.settings.status.copy(location = false)))
         for (row in 0..1) for (col in 0..1) {
@@ -217,7 +217,9 @@ class ScreenshotTest {
                                 .requiredSize(960.dp, 540.dp),
                         ) {
                             CompositionLocalProvider(LocalStrings provides Strings.of(language)) {
-                                MaverickTheme { LauncherApp(state = state, actions = LauncherActions()) }
+                                CompositionLocalProvider(com.maverick.launcher.ui.components.LocalAnimPreview provides preview) {
+                                    MaverickTheme { LauncherApp(state = state, actions = LauncherActions()) }
+                                }
                             }
                         }
                     }

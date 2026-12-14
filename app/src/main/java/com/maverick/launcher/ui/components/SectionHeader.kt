@@ -26,7 +26,6 @@ import com.maverick.launcher.ui.i18n.LocalStrings
 @Composable
 fun SectionCircle(screen: Screen, modifier: Modifier = Modifier, size: Dp = 92.dp) {
     val outline = remember { OutlineBuilder(48) }
-    val tiles = LocalSurfaceStyle.current == com.maverick.launcher.data.HomeLayout.TILES
     val title = LocalStrings.current.title(screen)
     Box(
         modifier = modifier
@@ -34,16 +33,8 @@ fun SectionCircle(screen: Screen, modifier: Modifier = Modifier, size: Dp = 92.d
             .size(size)
             .drawBehind {
                 val r = this.size.minDimension / 2f
-                if (tiles) {
-                    // Tema plocica: zaobljeni kvadrat umesto kruga.
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        addRoundRect(androidx.compose.ui.geometry.RoundRect(center.x - r, center.y - r, center.x + r, center.y + r, androidx.compose.ui.geometry.CornerRadius(r * 0.36f)))
-                    }
-                    drawGlass(p, center.x, center.y, r, r, screen.accent, highlight = 0.35f, round = false)
-                } else {
-                    val path = outline.stadium(center.x, center.y, r, r)
-                    drawGlass(path, center.x, center.y, r, r, screen.accent, highlight = 0.35f)
-                }
+                val path = outline.stadium(center.x, center.y, r, r)
+                drawGlass(path, center.x, center.y, r, r, screen.accent, highlight = 0.35f)
             },
         contentAlignment = Alignment.Center,
     ) {

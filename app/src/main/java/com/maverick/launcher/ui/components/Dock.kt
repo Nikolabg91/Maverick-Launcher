@@ -87,6 +87,8 @@ fun Dock(
     /** Otvoren na zahtev -> preuzmi fokus. Uvek otvoren -> ne diraj fokus. */
     grabFocus: Boolean = true,
     dockSize: DockSize = DockSize.MEDIUM,
+    /** Balon ili vrtlog (portal iz strelice). */
+    animation: com.maverick.launcher.data.DockAnimation = com.maverick.launcher.data.DockAnimation.INFLATE,
     /** false dok je otvoren meni aplikacije (stavke trake ne primaju fokus). */
     interactive: Boolean = true,
     /** D-pad gore zatvara traku. */
@@ -99,7 +101,11 @@ fun Dock(
     onReorderDone: () -> Unit = {},
 ) {
     val inspection = LocalInspectionMode.current
+    val preview = LocalAnimPreview.current.takeIf { inspection }
+    val swirl = animation == com.maverick.launcher.data.DockAnimation.SWIRL
+    val sparks = remember { SwirlSparks() }
     val inflate = remember { Animatable(if (inspection && visible) 1f else 0f) }
+    val progress = { preview ?: inflate.value }
     val wobbleTime = remember { mutableFloatStateOf(0f) }
     val wobbleAmp = remember { mutableFloatStateOf(0f) }
     var rendered by remember { mutableStateOf(inspection && visible) }
@@ -124,6 +130,10 @@ fun Dock(
         if (visible) {
             rendered = true
             inflate.snapTo(0f)
+            if (swirl) {
+                inflate.animateTo(1f, tween(1150, easing = androidx.compose.animation.core.LinearEasing))
+                return@LaunchedEffect
+            }
             launch {
                 val start = withFrameNanos { it }
                 while (true) {
@@ -168,14 +178,19 @@ fun Dock(
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
             color = Color.White.copy(alpha = 0.85f),
             modifier = Modifier
-                .graphicsLayer { alpha = ((inflate.value - 0.55f) / 0.45f).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = ((progress() - if (swirl) 0.7f else 0.55f) / (if (swirl) 0.3f else 0.45f)).coerceIn(0f, 1f) }
                 .padding(bottom = 10.dp),
         )
         Row(
             modifier = Modifier
                 .drawBehind {
-                    val p = inflate.value
+                    val p = progress()
                     if (p <= 0.001f) return@drawBehind
+                    if (swirl && p < 1f) {
+                        // Strelica (DockHandle) je 28dp iznad dna ekrana, a traka 24dp.
+                        drawSwirlDock(p, size.height - 4.dp.toPx(), outline, sparks)
+                        return@drawBehind
+                    }
                     // Balon: prvo se naduva u visinu (malo preko mere), pa se razvuce u sirinu.
                     val hp = (min(p * 1.6f, 1f) * (1f - 0.7f * (p - 1f))).coerceIn(0f, 1.25f)
                     val halfH = size.height / 2f * hp
@@ -189,7 +204,7 @@ fun Dock(
                     )
                 }
                 .padding(horizontal = bubble * 0.33f, vertical = bubble * 0.2f)
-                .graphicsLayer { alpha = ((inflate.value - 0.55f) / 0.45f).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = ((progress() - if (swirl) 0.62f else 0.55f) / (if (swirl) 0.38f else 0.45f)).coerceIn(0f, 1f) }
                 .onPreviewKeyEvent { e ->
                     if (reorderKey != null) {
                         if (e.type == KeyEventType.KeyDown) when (e.key) {

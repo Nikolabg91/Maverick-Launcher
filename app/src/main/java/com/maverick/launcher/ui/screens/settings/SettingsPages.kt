@@ -215,7 +215,7 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
         state.apps.filter { it.banner != null }.ifEmpty { state.apps }.take(5).map { it.packageName }
     }
     fun status(t: (StatusBarSettings) -> StatusBarSettings) = actions.updateSettings { it.copy(status = t(it.status)) }
-    val layouts = listOf(HomeLayout.BUBBLES to s.layoutBubbles, HomeLayout.SLIDER to s.layoutSlider, HomeLayout.TILES to s.layoutTiles, HomeLayout.BLOB to s.layoutBlob)
+    val layouts = listOf(HomeLayout.BUBBLES to s.layoutBubbles, HomeLayout.SLIDER to s.layoutSlider, HomeLayout.BLOB to s.layoutBlob)
     val modes = listOf(DockMode.ON_DEMAND to s.modeOnDemand, DockMode.ALWAYS to s.modeAlways, DockMode.OFF to s.modeOff)
     val sizes = listOf(DockSize.SMALL to s.sizeSmall, DockSize.MEDIUM to s.sizeMedium, DockSize.LARGE to s.sizeLarge)
     val gradientName = { g: GradientPreset -> s.gradientNames.getOrElse(g.ordinal) { g.name } }
@@ -262,7 +262,20 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
                     actions.updateDockSettings { it.copy(size = sizes[i].first) }
                 }
             }
-            item { SwitchRow(s.dockAnimation, null, dock.animated, focusEnabled) { v -> actions.updateDockSettings { it.copy(animated = v) } } }
+            item {
+                // Animacija: iskljucena / balon / vrtlog.
+                val anims = listOf(s.animOff, s.animInflate, s.animSwirl)
+                val cur = if (!dock.animated) 0 else if (dock.animation == com.maverick.launcher.data.DockAnimation.SWIRL) 2 else 1
+                DropdownRow(s.dockAnimation, null, anims, cur, focusEnabled) { i ->
+                    actions.updateDockSettings {
+                        when (i) {
+                            0 -> it.copy(animated = false)
+                            1 -> it.copy(animated = true, animation = com.maverick.launcher.data.DockAnimation.INFLATE)
+                            else -> it.copy(animated = true, animation = com.maverick.launcher.data.DockAnimation.SWIRL)
+                        }
+                    }
+                }
+            }
             item { Column(Modifier.padding(top = 10.dp)) { GroupTitle(s.dockButtons); Hint(s.dockButtonsDesc) } }
             listOf(
                 DockButton.HOME to s.dockHome, DockButton.CINEMA to s.cinema, DockButton.MUSIC to s.music,

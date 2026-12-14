@@ -69,12 +69,13 @@ fun GlassBubble(
     onLongClick: (() -> Unit)? = null,
     /** Jacina drhtanja (1 = puno, npr. 0.5 u traci). */
     wobble: Float = 1f,
+    /** Posle koliko ms zadrzanog fokusa krece drhtanje (mehurici: kad kapljica stigne). */
+    wobbleDelayMs: Long = 110,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val inspection = LocalInspectionMode.current
     val style = LocalSurfaceStyle.current
     val organic = style == com.maverick.launcher.data.HomeLayout.BUBBLES || style == com.maverick.launcher.data.HomeLayout.BLOB
-    val tilePath = remember { androidx.compose.ui.graphics.Path() }
     val geometry = remember(seed) { BlobGeometry(seed) }
     val outline = remember { OutlineBuilder(48) }
     val dropletAngles = remember(seed) { Random(seed * 31 + 5).let { r -> FloatArray(3) { r.nextFloat() * TAU } } }
@@ -94,7 +95,7 @@ fun GlassBubble(
         if (focusTicks == 0 || !organic) return@LaunchedEffect
         // Fokus koji samo "prodje" kroz mehur (npr. pri zatvaranju trake pa vracanju fokusa)
         // ne pokrece drhtanje – trese se samo mehur koji fokus zadrzi.
-        delay(110)
+        delay(wobbleDelayMs)
         if (!focused) return@LaunchedEffect
         val start = withFrameNanos { it }
         while (true) {
@@ -156,19 +157,6 @@ fun GlassBubble(
                 val r = min(rx, ry)
                 val c = center
                 val h = highlight
-                if (h > 0.01f) {
-                    drawCircle(
-                        Brush.radialGradient(
-                            0f to tint.copy(alpha = 0.22f * h),
-                            0.6f to tint.copy(alpha = 0.07f * h),
-                            1f to Color.Transparent,
-                            center = c,
-                            radius = max(rx, ry) * 1.4f,
-                        ),
-                        radius = max(rx, ry) * 1.4f,
-                        center = c,
-                    )
-                }
                 when (style) {
                     com.maverick.launcher.data.HomeLayout.BUBBLES, com.maverick.launcher.data.HomeLayout.BLOB -> {
                         val t = wobbleTime.floatValue
@@ -179,17 +167,6 @@ fun GlassBubble(
                     // Klizna traka: glatka pilula / krug, bez drhtanja.
                     com.maverick.launcher.data.HomeLayout.SLIDER ->
                         drawGlass(outline.stadium(c.x, c.y, rx, ry), c.x, c.y, rx, ry, tint, h)
-                    // Plocice: zaobljeni pravougaonik.
-                    com.maverick.launcher.data.HomeLayout.TILES -> {
-                        tilePath.reset()
-                        tilePath.addRoundRect(
-                            androidx.compose.ui.geometry.RoundRect(
-                                c.x - rx, c.y - ry, c.x + rx, c.y + ry,
-                                androidx.compose.ui.geometry.CornerRadius(min(rx, ry) * 0.36f),
-                            ),
-                        )
-                        drawGlass(tilePath, c.x, c.y, rx, ry, tint, h, round = false)
-                    }
                 }
                 if (droplets && h > 0.01f) drawDroplets(c, r, dropletAngles, h)
             },

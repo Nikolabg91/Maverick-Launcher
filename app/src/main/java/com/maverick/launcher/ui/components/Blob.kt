@@ -16,6 +16,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 const val TAU = (2 * PI).toFloat()
+
+/** Neutralni (tamno sivi) sjaj fokusa: elementi nemaju obojene highlight-e. */
+val FocusGrey = Color(0xFF5C6068)
 private const val PI_F = PI.toFloat()
 
 /**
@@ -143,7 +146,7 @@ fun DrawScope.drawGlass(
             path,
             Brush.radialGradient(
                 0.6f to Color.Transparent,
-                1f to tint.copy(alpha = 0.18f * highlight),
+                1f to FocusGrey.copy(alpha = 0.30f * highlight),
                 center = Offset(cx, cy),
                 radius = r * 1.05f,
             ),
@@ -161,9 +164,6 @@ fun DrawScope.drawGlass(
         ),
         style = Stroke(width = 1.5f * density),
     )
-    if (highlight > 0.01f) {
-        drawPath(path, tint.copy(alpha = 0.45f * highlight), style = Stroke(width = 1.2f * density))
-    }
     // gornji levi odsjaj (samo za okrugle oblike; na siroj piluli izgleda kao crta)
     if (round && rx / ry < 1.3f) drawOval(
         Brush.verticalGradient(

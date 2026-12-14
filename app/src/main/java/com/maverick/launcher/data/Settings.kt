@@ -21,7 +21,10 @@ enum class DockMode { ON_DEMAND, ALWAYS, OFF }
 enum class DockButton { HOME, CINEMA, MUSIC, SETTINGS, OPTIMIZE, ALL_APPS }
 
 /** Izgled pocetnog ekrana. */
-enum class HomeLayout { BUBBLES, SLIDER, TILES, BLOB }
+enum class HomeLayout { BUBBLES, SLIDER, BLOB }
+
+/** Animacija otvaranja trake: balon (naduvavanje) ili vrtlog (portal iz strelice). */
+enum class DockAnimation { INFLATE, SWIRL }
 
 /** Velicina mehura u traci (dp). */
 enum class DockSize(val bubble: Int) { SMALL(52), MEDIUM(62), LARGE(74) }
@@ -33,6 +36,7 @@ data class DockSettings(
     val apps: List<String> = emptyList(),
     val buttons: Set<DockButton> = setOf(DockButton.ALL_APPS),
     val size: DockSize = DockSize.MEDIUM,
+    val animation: DockAnimation = DockAnimation.INFLATE,
 ) {
     companion object {
         const val MAX_APPS = 8
@@ -193,6 +197,7 @@ class SettingsRepository private constructor(context: Context) {
                 buttons = if (d.has("buttons")) d.optJSONArray("buttons").strings().mapNotNull { n -> runCatching { DockButton.valueOf(n) }.getOrNull() }.toSet()
                 else DockSettings().buttons,
                 size = enumOr(d.optString("size"), DockSize.MEDIUM),
+                animation = enumOr(d.optString("animation"), DockAnimation.INFLATE),
             ),
             gradient = enumOr(o.optString("gradient"), GradientPreset.GRAPHITE),
             homeLayout = enumOr(o.optString("homeLayout"), HomeLayout.BUBBLES),
@@ -228,6 +233,7 @@ class SettingsRepository private constructor(context: Context) {
             put("apps", JSONArray(s.dock.apps))
             put("buttons", JSONArray(s.dock.buttons.map { it.name }))
             put("size", s.dock.size.name)
+            put("animation", s.dock.animation.name)
         })
         put("gradient", s.gradient.name)
         put("homeLayout", s.homeLayout.name)

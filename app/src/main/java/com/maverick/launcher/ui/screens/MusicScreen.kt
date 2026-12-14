@@ -49,7 +49,6 @@ import com.maverick.launcher.ui.components.GlassBubble
 import com.maverick.launcher.ui.components.LiveClock
 import com.maverick.launcher.ui.components.OriginBadge
 import com.maverick.launcher.ui.components.SectionHeader
-import com.maverick.launcher.ui.components.StatusIcons
 import com.maverick.launcher.ui.components.drawArtwork
 import com.maverick.launcher.ui.i18n.LocalStrings
 import com.maverick.launcher.ui.theme.Accents
@@ -72,7 +71,6 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
             screen = Screen.MUSIC,
             trailing = {
                 LiveClock()
-                StatusIcons(state.network, state.bluetooth, state.activeProfile?.name, state.battery)
             },
         )
         if (empty) {

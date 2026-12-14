@@ -13,12 +13,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.maverick.launcher.ui.components.BlobGeometry
 import com.maverick.launcher.ui.components.OutlineBuilder
 import com.maverick.launcher.ui.components.drawGlass
+import com.maverick.launcher.ui.components.drawDropletTransfer
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -91,6 +93,8 @@ fun HomeScreen(
     focusEnabled: Boolean,
     focusedIndex: Int,
     onFocusedIndex: (Int) -> Unit,
+    /** Traka je otvorena: meni se podigne i malo smanji da ga traka ne prekriva. */
+    dockOpen: Boolean = false,
 ) {
     val strings = LocalStrings.current
     val tvLabel = state.settings.tvApp?.let { p -> state.apps.find { it.packageName == p }?.label }
@@ -113,11 +117,26 @@ fun HomeScreen(
             profileName = state.activeProfile?.name, battery = state.battery,
             trailing = { SettingsButton(focusEnabled) { actions.openScreen(Screen.SETTINGS) } },
         )
-        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+        // Koliko se meni podigne/smanji zavisi od izgleda (klizna traka i veliki mehur su visi).
+        val (liftTo, scaleTo) = when (state.settings.homeLayout) {
+            HomeLayout.BUBBLES -> 58.dp to 0.9f
+            HomeLayout.SLIDER -> 78.dp to 0.86f
+            HomeLayout.BLOB -> 76.dp to 0.86f
+        }
+        val open by animateFloatAsState(if (dockOpen) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 300f), label = "lift")
+        val lift = liftTo * open
+        val shrink = 1f - (1f - scaleTo) * open
+        Box(
+            Modifier.weight(1f).fillMaxSize().graphicsLayer {
+                translationY = -lift.toPx()
+                scaleX = shrink
+                scaleY = shrink
+            },
+            contentAlignment = Alignment.Center,
+        ) {
             when (state.settings.homeLayout) {
                 HomeLayout.BUBBLES -> Bubbles(items, requesters, index, focusEnabled, onFocusedIndex)
                 HomeLayout.SLIDER -> SlideBar(items, requesters, index, focusEnabled, onFocusedIndex)
-                HomeLayout.TILES -> Tiles(items, requesters, index, focusEnabled, onFocusedIndex)
                 HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onFocusedIndex)
             }
         }
@@ -141,11 +160,45 @@ private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 1) Mehurici sa drhtanjem. */
+/** 1) Mehurici sa drhtanjem; pri prelazu fokusa kapljica se odvoji od jednog i stopi sa drugim. */
 @Composable
 private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    val preview = com.maverick.launcher.ui.components.LocalAnimPreview.current.takeIf { LocalInspectionMode.current }
+    var from by remember { mutableStateOf(index) }
+    var to by remember { mutableStateOf(index) }
+    val drop = remember { Animatable(1f) }
+    val shapes = remember(items) { items.map { com.maverick.launcher.ui.components.BlobGeometry(it.seed) to OutlineBuilder(64) } }
+    LaunchedEffect(index) {
+        if (index == to) return@LaunchedEffect
+        from = to
+        to = index
+        drop.snapTo(0f)
+        drop.animateTo(1f, tween(640, easing = androidx.compose.animation.core.LinearEasing))
+    }
     Row(
-        modifier = Modifier.padding(bottom = 64.dp),
+        modifier = Modifier
+            .padding(bottom = 64.dp)
+            .drawBehind {
+                val p = preview ?: drop.value
+                val a = if (preview != null) 0 else from
+                val b = if (preview != null) 1 else to
+                if (a == b || p <= 0f || p >= 1f) return@drawBehind
+                val step = (220 + 64).dp.toPx()
+                val rim = 110.dp.toPx() * 0.92f
+                val cy = size.height / 2f
+                fun c(i: Int) = Offset(110.dp.toPx() + step * i, cy)
+                // Mehur koji gubi fokus je vec skoro normalne velicine, novi je uvecan (1.06).
+                fun rimAt(i: Int, scale: Float): (Float) -> Float = { phi -> rim * scale * (1f + shapes[i].first.offset(phi + Math.PI.toFloat() / 2f, 0f, 0f)) }
+                fun shape(i: Int, scale: Float) = Path().apply {
+                    addPath(shapes[i].second.stadium(c(i).x, c(i).y, rim * scale, rim * scale) { th -> shapes[i].first.offset(th, 0f, 0f) })
+                }
+                drawDropletTransfer(
+                    p,
+                    c(a), rimAt(a, 1.0f), shape(a, 1.0f),
+                    c(b), rimAt(b, 1.06f), shape(b, 1.06f),
+                    rd = 22.dp.toPx(), lift = 30.dp.toPx(),
+                )
+            },
         horizontalArrangement = Arrangement.spacedBy(64.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -157,6 +210,7 @@ private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, ind
                 focusEnabled = focusEnabled,
                 previewHighlight = focusEnabled && i == index,
                 onFocused = { onFocused(i) },
+                wobbleDelayMs = 560,
                 modifier = Modifier
                     .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
                     .size(220.dp)
@@ -185,7 +239,7 @@ private fun SlideBar(items: List<HomeItem>, requesters: List<FocusRequester>, in
     val wobbleAmp = remember { mutableFloatStateOf(0f) }
     val geometry = remember { BlobGeometry(seed = 9, irregularity = 0f) }
     val outline = remember { OutlineBuilder(72) }
-    val accent by animateColorAsState(items[current].accent, tween(380), label = "accent")
+    val accent = com.maverick.launcher.ui.components.FocusGrey
     val glow by animateFloatAsState(if (barFocused || LocalInspectionMode.current) 1f else 0.45f, tween(300), label = "glow")
 
     val ts = starts.getOrElse(current) { -1f }
@@ -302,45 +356,6 @@ private fun SlideBar(items: List<HomeItem>, requesters: List<FocusRequester>, in
     }
 }
 
-/** 3) Staklene plocice (mirne, bez drhtanja): na fokusu se uvecaju i dobiju boju sekcije. */
-@Composable
-private fun Tiles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
-    val inspection = LocalInspectionMode.current
-    Row(Modifier.padding(bottom = 64.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-        items.forEachIndexed { i, item ->
-            var focused by remember { mutableStateOf(false) }
-            val on = focused || (inspection && focusEnabled && i == index)
-            val scale by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = 0.6f, stiffness = 380f), label = "tile")
-            val shape = RoundedCornerShape(28.dp)
-            Column(
-                verticalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
-                    .size(250.dp, 190.dp)
-                    .graphicsLayer { scaleX = scale; scaleY = scale }
-                    .focusRequester(requesters[i])
-                    .focusProperties { canFocus = focusEnabled }
-                    .onFocusChanged { if (it.isFocused) onFocused(i); focused = it.isFocused }
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick)
-                    .clip(shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                if (on) item.accent.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.10f),
-                                Color.White.copy(alpha = 0.03f),
-                            ),
-                        ),
-                    )
-                    .border(if (on) 2.dp else 1.dp, Color.White.copy(alpha = if (on) 0.75f else 0.18f), shape)
-                    .padding(22.dp),
-            ) {
-                Icon(item.icon, null, tint = Color.White, modifier = Modifier.size(52.dp))
-                Text(item.label, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            }
-        }
-    }
-}
-
 /**
  * 4) Veliki mehur: jedan stakleni mehur preko sve tri sekcije. Tamo gde je fokus, mehur se
  * nadima gore i dole (glatko, bez vidljivih granica), a ispupcenje "teče" za fokusom kao zele.
@@ -353,7 +368,7 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
     val center = remember { Animatable(index.toFloat()) }
     val swell = remember { Animatable(1f) }
     val outline = remember { OutlineBuilder(160) }
-    val accent by animateColorAsState(items[current].accent, tween(380), label = "blobAccent")
+    val accent = com.maverick.launcher.ui.components.FocusGrey
     val glow by animateFloatAsState(if (hasFocus || inspection) 1f else 0.5f, tween(300), label = "blobGlow")
     LaunchedEffect(current) {
         if (center.value == current.toFloat()) return@LaunchedEffect

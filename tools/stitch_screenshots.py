@@ -34,13 +34,12 @@ NAMES = {
     "appPicker": "19_izbor_tv_aplikacije",
     "settingsAppsLock": "20_aplikacije_zakljucavanje",
     "homeSlider": "21_pocetna_klizna_traka",
-    "mediaTiles": "23_bioskop_plocice",
-    "settingsTiles": "24_podesavanja_plocice",
     "settingsSlideBar": "25_podesavanja_klizna_traka",
-    "dockTiles": "26_traka_plocice",
+    "dockSlider": "26_traka_klizna_traka",
+    "dockSwirl": "22_traka_vrtlog",
+    "bubblesDroplet": "23_mehurici_kapljica",
     "homeBigBubble": "27_pocetna_veliki_mehur",
     "musicSources": "28_muzika_izbor_aplikacija",
-    "homeTiles": "22_pocetna_plocice",
 }
 
 tiles = defaultdict(dict)
