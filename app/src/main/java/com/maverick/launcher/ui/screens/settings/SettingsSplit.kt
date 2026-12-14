@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -261,7 +262,8 @@ fun SwitchRow(title: String, desc: String?, checked: Boolean, focusEnabled: Bool
                 .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
                 .padding(3.dp),
         ) {
-            Box(Modifier.padding(start = (20 * knob).dp).size(20.dp).background(Color.White, CircleShape))
+            // offset (ne padding): opruga sme kratko da predje ispod 0 bez pada aplikacije.
+            Box(Modifier.offset(x = (20 * knob).dp).size(20.dp).background(Color.White, CircleShape))
         }
     }
 }
