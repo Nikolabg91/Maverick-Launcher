@@ -169,10 +169,11 @@ private fun MusicBubble(
     ) {
         when {
             wide -> Row(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                // Omot je manji i dalje od ivice, da ni uvecan (fokus) ne prelazi obod mehura.
+                Modifier.fillMaxSize().padding(start = 34.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(item, Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)))
+                Cover(item, Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Title(item.title.uppercase(), 15.sp, TextAlign.Start)

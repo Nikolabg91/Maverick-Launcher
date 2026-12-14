@@ -127,16 +127,16 @@ fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp
             drawPath(
                 outline,
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.32f),
-                    0.5f to Color.White.copy(alpha = 0.16f),
-                    1f to Color.White.copy(alpha = 0.10f),
+                    0f to Color.White.copy(alpha = 0.50f),
+                    0.5f to Color.White.copy(alpha = 0.36f),
+                    1f to Color.White.copy(alpha = 0.28f),
                     startY = 0f, endY = th,
                 ),
             )
             // cista bela ivica
             drawPath(
                 outline,
-                Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.75f)), startY = 0f, endY = th),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.6f)), startY = 0f, endY = th),
                 style = Stroke(width = edge, join = androidx.compose.ui.graphics.StrokeJoin.Round),
             )
         }
