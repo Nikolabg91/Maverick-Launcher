@@ -1,0 +1,76 @@
+# Maverick Launcher
+
+Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`androidx.tv:tv-material`).
+
+## Toolchain (installed in user home, no sudo)
+- JDK 21 (Temurin): `~/.local/opt/jdk21` → `JAVA_HOME`
+- Android SDK: `~/Android/Sdk` → `ANDROID_HOME` (platform 35, build-tools 35, platform-tools)
+- Gradle via wrapper (8.11.1), AGP 8.7.3, Kotlin 2.1.0; versions in `gradle/libs.versions.toml`
+- Screenshots are public (GitHub): no real names, city, IPs or device details in test data (`ScreenshotTest` hides location).
+- Use `~/Android/Sdk/platform-tools/adb`, not the old `/usr/bin/adb`.
+
+## Commands
+- Build: `./gradlew assembleDebug --no-daemon` → `app/build/outputs/apk/debug/app-debug.apk`
+- Release (R8, ~1.5 MB, much faster than debug; signed with debug key so it installs over debug): `./gradlew assembleRelease --no-daemon` → `app/build/outputs/apk/release/app-release.apk`
+- Install on TV: `adb connect <tv-ip>:5555` then `./gradlew installDebug --no-daemon`
+- Screenshots without emulator (Paparazzi, JVM): `./gradlew recordPaparazziDebug --no-daemon && python3 tools/stitch_screenshots.py` → `screenshots/*.png` (1920x1080).
+  Paparazzi hard-caps images at 1000 px, so each screen is rendered as 4 tiles of 960x540 and stitched. Tests: `app/src/test/.../ScreenshotTest.kt`; previews use `LocalInspectionMode` (`previewHighlight`, dock pre-inflated).
+
+## Structure
+- `MainActivity.kt` — Compose host; Home in `onNewIntent` (Launcher3 trick); MENU toggles dock; Esc = Back; `openContent` (deep link from Watch Next/channel/Stremio → else source app); default-launcher RoleManager; permission requests
+- `LauncherViewModel.kt` — screen, dock, apps (+icon pack), weather, WiFi/BT, media/music feed, search (debounced), sources, system state, background, Stremio login
+- `ui/LauncherState.kt` — `LauncherUiState` + `LauncherActions` (whole UI driven by these; tests build them directly)
+- `ui/i18n/Strings.kt` — ALL UI text, Serbian + English (`LocalStrings`); language from settings, switches live
+- `ui/Screen.kt` — screens with `parent` (Back) and `sharedKey` (bubble → top-left circle). Titles via `Strings.title(screen)`
+- `data/Settings.kt` — per-profile `LauncherSettings` (language, dock incl. size, gradient preset, top-bar visibility, icon pack + per-app `customIcons`, feed/search exclusions, Home override) stored as `settings_<profileId>`; `DeviceState` (previous launcher/accessibility, disabledByUs, setupPromptShown, PIN hash, locked apps) shared by all profiles; profiles list + active id. No profiles → id "default" and no profile pill in the top bar. `SettingsRepository.get()` singleton (shared with the accessibility service)
+- `data/` sources (all free, no API key):
+  - `TvProviderSource` — Android TV Watch Next + preview channels of other apps (SmartTube, Stremio, Netflix, Spotify…). Needs `READ_EPG_DATA` (requested in Settings → Aplikacije)
+  - `CinemetaSource` — Stremio's Cinemeta catalog: popular / new by year / search (IMDb ids, posters)
+  - `OriginResolver` — TMDB replacement: TVmaze (series network/webChannel) + Wikidata SPARQL (film P449/P750); else `Providers.CINEMA`
+  - `RealContentRepository` combines them; `DemoContentRepository` = placeholder data for screenshots
+  - `IconPackRepository` (ADW/Nova appfilter), `LauncherSystem` (default launcher, accessibility, other launchers)
+- `data/LocalAdb.kt` — dadb client to the TV's own adbd (127.0.0.1:5555; user accepts the debug prompt once). Used for other apps' channels (`content query`, the shell can see everything, an app only sees its own rows), disabling/enabling the stock launcher, `cmd role` HOME, revert
+- `data/FeedCache.kt` — last feed per tab + music on disk; VM shows it instantly, refreshes ALL tabs in background (max every 3 min on resume); origins resolved after (persistent `OriginResolver` cache)
+- `data/SystemCleaner.kt` — "Optimizacija": force-stop running 3rd-party apps (except Maverick, default home, IME, accessibility, playing media) + `am kill-all`, via LocalAdb
+- `MaverickApp.kt` — Coil ImageLoader (12% memory cache, RGB_565, 150 MB disk cache)
+- `service/HomeButtonService.kt` — accessibility service: Home → Maverick, skip stock launcher (opt-in in Settings → Opšte)
+- `ui/components/` — `Blob.kt`, `GlassBubble` (square = bubble, wide = organic pill), `Dock` (+`DockHandle`), `GlassTabs`, `MediaCard` (+`OriginBadge`, `Artwork` via Coil), `SectionHeader`, `GlassChip`, `TopBar`, `DotMatrix`, `SharedSection`
+- `ui/screens/` — Home, Media ("BIOSKOP"), Search, Music, Apps; `settings/` — hub + Opšte, Profil, Izgled (traka/pozadina/ikone), Aplikacije (feed/pretraga/Stremio), Jezik
+- Design mockups: `../Slike (mockup)/`. Don't copy the "Nothing OS" branding from them.
+
+## Behaviour spec
+- Bubbles static & nicely shaped; on focus shake ~1 s, return, keep a discreet glow.
+- Home top bar: weather + date left; clock, WiFi, BT, user (profile name) right. Bioskop: no WiFi/user — search instead.
+- Home: TV (opens `tvApp`, picker on first use), Bioskop, Muzika (screen if music feed has content, else `musicApp`/picker); Podešavanja = gear at far right of the top bar. Layout option `HomeLayout` (BUBBLES / SLIDER = sliding glass bar like the Bioskop tabs / TILES / BLOB = one big bubble that swells at the focused section; uses the BUBBLES surface style); it is also the theme of all glass elements (`LocalSurfaceStyle` in GlassBubble, SectionCircle, dock).
+- Bioskop tabs select on OK only; Up from the first shelf goes to the selected tab. YouTube app selectable (`youtubeApp`, default SmartTube) for feed, search and playback. Cards show genre (`ContentItem.genre`, Cinemeta/TvProvider/cached lookup) instead of Film/Serija.
+- Dock long-press is detected manually from D-pad key repeat (GlassBubble `onLongClick`) → menu → "Premesti" = move mode (◀ ▶ move, OK/Back done); order also editable in Izgled.
+- Resources: app list/icons reload only on package broadcasts (not every resume); Coil memory cache cleared in `onTrimMemory(UI_HIDDEN)`; auto-optimize = `am kill-all` only (no force-stop) when memory < 20% free / lowMemory, on returning home, max once per 30 min (`autoOptimize`, Opšte).
+- Bubble wobble starts only if focus is held 110 ms (no wobble on pass-through focus). TV/music app changeable in Settings → Aplikacije.
+- No dock (nor handle) on settings screens and Bioskop/search (`Screen.noDock`).
+- Settings sub-pages = `SettingsSplitPage` (SettingsSplit.kt): categories left, OK/Right moves focus to the options on the right (SwitchRow, CheckRow, DropdownRow, ReorderRow up/down, ActionRow); Back returns left.
+- Clock = `GlassClockText`: frosted glass digits with a clean white outline; glyph outlines from `Paint.getTextPath` merged with `Path.op(UNION)` so no lines cross inside digits (not `getPathForRange`, that returns selection boxes). Not dot-matrix.
+- Dock long-press OK on an app → menu (App info / move left-right / choose icon / remove); D-pad Up closes an on-demand dock. Overlays live in `ui/components/Overlays.kt` (dock menu, icon picker, PIN pad, first-run prompt).
+- App lock: 4-digit PIN (Settings → Aplikacije); `LauncherViewModel.launchGuarded` wraps every launch.
+- First run asks "let Maverick set everything up" → `autoSetup` (snapshot, HOME role, disable stock launchers, drop other launchers' accessibility services); Opšte → "Vrati podešavanja na staro" reverts.
+- Lists under a section header use `Modifier.topFade` (alpha mask) instead of a hard cut.
+- Dock ("Traka") on every screen: open by Home pressed while launcher is already visible (Home from another app only returns home), D-pad down onto `DockHandle`, or MENU. Close with Back, Esc or Home. Options in Settings → Izgled, incl. buttons (Početna/Bioskop/Muzika/Podešavanja/Optimizacija/Sve aplikacije; default only Sve aplikacije).
+- Background: static dark gradient preset (`GradientPreset`) with soft white glows. No image backgrounds. No droplets around bubbles.
+- Search: IME Search hides the keyboard and moves focus to results.
+- Section bubble → static circle top-left of the section screen (shared bounds).
+- BIOSKOP: tabs Filmovi/Serije/Tube + search; shelves Novo (large) → Nastavi da gledaš (Watch Next + Stremio) → Popularno → app channels in the same card format. YouTube tab = SmartTube content (its Watch Next + channels); search adds "search on YouTube" → SmartTube.
+- Every banner shows the ORIGIN service badge bottom-right (hidden if unknown). Search shows the SOURCE app on the right.
+- Muzika: history / favourite playlists / new by genre (from music apps' channels), each with its origin app badge. First press on Muzika asks which apps feed it (`musicFeedApps`, `MusicSourcesDialog`); editable in Aplikacije → Muzika. Music and Bioskop feeds are strictly separate: music = known music apps (`Providers.MUSIC`) or Android category Audio, never `Providers.VIDEO`; Bioskop feed/continue-watching/sources exclude music apps. Music items keep their source app as badge and launch target (`asMusic()`).
+- Feed & search per-app toggles: all apps on by default (stored as exclusions).
+- Long-press Home can't be caught by a normal app (system/Assistant owns it).
+
+## Test TV
+- Device details (IP, stock launcher, backup file) are in `CLAUDE.local.md` (gitignored, private).
+- State before Maverick: `tools/tv-backup/` (gitignored); restore with `tools/revert_tv.sh <tv-ip> [backup] [--uninstall]`.
+- Don't change the TV's default launcher or disable anything unless the user asks; installing (`adb install -r`) is fine.
+
+## Resource limits (important)
+- User's PC has 14 GB RAM shared with other work. Gradle is capped in `gradle.properties`. Build with `--no-daemon`.
+- Do NOT start the emulator (`MaverickTV` AVD exists) unless the user asks; it overloaded the machine.
+
+## Notes
+- User communicates in Serbian (latin); UI strings are in `res/values/strings.xml`.

@@ -1,0 +1,481 @@
+package com.maverick.launcher.ui.screens
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import com.maverick.launcher.ui.components.BlobGeometry
+import com.maverick.launcher.ui.components.OutlineBuilder
+import com.maverick.launcher.ui.components.drawGlass
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.Text
+import com.maverick.launcher.data.HomeLayout
+import com.maverick.launcher.ui.LauncherActions
+import com.maverick.launcher.ui.LauncherUiState
+import com.maverick.launcher.ui.Screen
+import com.maverick.launcher.ui.components.GlassBubble
+import com.maverick.launcher.ui.components.HomeTopBar
+import com.maverick.launcher.ui.components.sharedSection
+import com.maverick.launcher.ui.i18n.LocalStrings
+import com.maverick.launcher.ui.theme.Accents
+
+/** Stavka pocetnog ekrana (TV, Bioskop, Muzika). */
+private data class HomeItem(val key: String, val label: String, val icon: ImageVector, val accent: Color, val seed: Int, val sharedKey: String?, val hint: String = "", val onClick: () -> Unit)
+
+private val TvAccent = Color(0xFF7BD88F)
+
+@Composable
+fun HomeScreen(
+    state: LauncherUiState,
+    actions: LauncherActions,
+    focusEnabled: Boolean,
+    focusedIndex: Int,
+    onFocusedIndex: (Int) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val tvLabel = state.settings.tvApp?.let { p -> state.apps.find { it.packageName == p }?.label }
+    val musicLabel = state.settings.musicApp?.let { p -> state.apps.find { it.packageName == p }?.label }
+    val items = remember(strings, actions, tvLabel, musicLabel) {
+        listOf(
+            HomeItem("tv", strings.tv, Icons.Filled.LiveTv, TvAccent, 5, null, tvLabel ?: strings.chooseApp, actions.openTv),
+            HomeItem("media", strings.title(Screen.MEDIA), Icons.Filled.Movie, Screen.MEDIA.accent, 11, Screen.MEDIA.sharedKey,
+                "${strings.tabMovies} · ${strings.tabSeries} · ${strings.tabYoutube}") { actions.openScreen(Screen.MEDIA) },
+            HomeItem("music", strings.title(Screen.MUSIC), Icons.Filled.MusicNote, Screen.MUSIC.accent, 23, Screen.MUSIC.sharedKey, musicLabel.orEmpty(), actions.openMusic),
+        )
+    }
+    val requesters = remember { List(items.size) { FocusRequester() } }
+    val index = focusedIndex.coerceIn(items.indices)
+    RestoreFocus(requesters[index], focusEnabled)
+
+    Column(Modifier.fillMaxSize()) {
+        HomeTopBar(
+            weather = state.weather, network = state.network, bluetooth = state.bluetooth,
+            profileName = state.activeProfile?.name, battery = state.battery,
+            trailing = { SettingsButton(focusEnabled) { actions.openScreen(Screen.SETTINGS) } },
+        )
+        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+            when (state.settings.homeLayout) {
+                HomeLayout.BUBBLES -> Bubbles(items, requesters, index, focusEnabled, onFocusedIndex)
+                HomeLayout.SLIDER -> SlideBar(items, requesters, index, focusEnabled, onFocusedIndex)
+                HomeLayout.TILES -> Tiles(items, requesters, index, focusEnabled, onFocusedIndex)
+                HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onFocusedIndex)
+            }
+        }
+    }
+}
+
+/** Podesavanja u gornjoj traci (uvek skroz desno), mali stakleni krug sa zupcanikom. */
+@Composable
+private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
+    Spacer(Modifier.width(10.dp))
+    GlassBubble(
+        onClick = onClick,
+        tint = Accents.Settings,
+        seed = 37,
+        focusEnabled = focusEnabled,
+        focusedScale = 1.15f,
+        wobble = 0.6f,
+        modifier = Modifier.sharedSection(Screen.SETTINGS.sharedKey).size(48.dp),
+    ) {
+        Icon(Icons.Filled.Settings, contentDescription = LocalStrings.current.settings, tint = Color.White, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** 1) Mehurici sa drhtanjem. */
+@Composable
+private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.padding(bottom = 64.dp),
+        horizontalArrangement = Arrangement.spacedBy(64.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEachIndexed { i, item ->
+            GlassBubble(
+                onClick = item.onClick,
+                tint = item.accent,
+                seed = item.seed,
+                focusEnabled = focusEnabled,
+                previewHighlight = focusEnabled && i == index,
+                onFocused = { onFocused(i) },
+                modifier = Modifier
+                    .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
+                    .size(220.dp)
+                    .focusRequester(requesters[i]),
+            ) {
+                BubbleLabel(item.icon, item.label)
+            }
+        }
+    }
+}
+
+/**
+ * 2) Klizna traka: velika staklena traka (kao Filmovi/Serije/Tube) sa kapljicom u boji sekcije
+ * koja klizi za fokusom; iznad nje veliki prikaz izabrane sekcije. OK otvara sekciju.
+ */
+@Composable
+private fun SlideBar(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    var current by remember { mutableStateOf(index) }
+    var barFocused by remember { mutableStateOf(false) }
+    val starts = remember { mutableStateListOf(*Array(items.size) { -1f }) }
+    val ends = remember { mutableStateListOf(*Array(items.size) { -1f }) }
+    var rowCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val left = remember { Animatable(-1f) }
+    val right = remember { Animatable(-1f) }
+    val wobbleTime = remember { mutableFloatStateOf(0f) }
+    val wobbleAmp = remember { mutableFloatStateOf(0f) }
+    val geometry = remember { BlobGeometry(seed = 9, irregularity = 0f) }
+    val outline = remember { OutlineBuilder(72) }
+    val accent by animateColorAsState(items[current].accent, tween(380), label = "accent")
+    val glow by animateFloatAsState(if (barFocused || LocalInspectionMode.current) 1f else 0.45f, tween(300), label = "glow")
+
+    val ts = starts.getOrElse(current) { -1f }
+    val te = ends.getOrElse(current) { -1f }
+    LaunchedEffect(current, ts, te) {
+        if (ts < 0f) return@LaunchedEffect
+        if (left.value < 0f) { left.snapTo(ts); right.snapTo(te); return@LaunchedEffect }
+        val toRight = ts > left.value
+        launch { left.animateTo(ts, spring(dampingRatio = 0.62f, stiffness = if (toRight) 200f else 620f)) }
+        launch { right.animateTo(te, spring(dampingRatio = 0.62f, stiffness = if (toRight) 620f else 200f)) }
+        launch {
+            val start = withFrameNanos { it }
+            while (true) {
+                val t = (withFrameNanos { it } - start) / 1_000_000_000f
+                if (t >= 0.9f) break
+                val d = 1f - t / 0.9f
+                wobbleTime.floatValue = t
+                wobbleAmp.floatValue = 0.08f * d * d
+            }
+            wobbleAmp.floatValue = 0f
+        }
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 56.dp)) {
+        // Prikaz izabrane sekcije: veliki znak u mekom sjaju + naziv + kratak opis.
+        val item = items[current]
+        Box(
+            Modifier
+                .size(200.dp)
+                .drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to accent.copy(alpha = 0.34f * glow),
+                            0.55f to accent.copy(alpha = 0.10f * glow),
+                            1f to Color.Transparent,
+                        ),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(item.icon, animationSpec = tween(260), label = "icon") { icon ->
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(92.dp))
+            }
+        }
+        Crossfade(item.label to item.hint, animationSpec = tween(260), label = "text") { (label, hint) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(label, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text(hint, color = Color.White.copy(alpha = 0.55f), fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp).height(22.dp))
+            }
+        }
+        Spacer(Modifier.height(34.dp))
+
+        Row(
+            modifier = Modifier
+                .onGloballyPositioned { rowCoords = it }
+                .onFocusChanged { barFocused = it.hasFocus }
+                .drawBehind {
+                    val hw = size.width / 2f
+                    val hh = size.height / 2f
+                    drawGlass(outline.stadium(center.x, center.y, hw, hh), center.x, center.y, hw, hh, Color.White, 0f)
+                    val l = if (left.value >= 0f) left.value else starts.getOrElse(current) { -1f }
+                    val r = if (right.value >= 0f) right.value else ends.getOrElse(current) { -1f }
+                    if (l >= 0f && r > l) {
+                        val inset = 7.dp.toPx()
+                        val ih = hh - inset
+                        val iw = ((r - l) / 2f).coerceAtLeast(ih)
+                        val cx = (l + r) / 2f
+                        val path = outline.stadium(cx, center.y, iw, ih) { th -> geometry.offset(th, wobbleTime.floatValue, wobbleAmp.floatValue) }
+                        // Kapljica: boja sekcije odozgo, providno ka dnu, svetla ivica i odsjaj.
+                        drawPath(path, Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f * glow + 0.1f), accent.copy(alpha = 0.16f * glow)), startY = center.y - ih, endY = center.y + ih))
+                        drawPath(path, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.75f * glow + 0.1f), Color.White.copy(alpha = 0.15f)), startY = center.y - ih, endY = center.y + ih), style = Stroke(1.4f * density))
+                        drawRoundRect(
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * glow), Color.Transparent), startY = center.y - ih, endY = center.y - ih * 0.2f),
+                            topLeft = Offset(cx - iw + ih * 0.5f, center.y - ih + 3.dp.toPx()),
+                            size = Size(2 * iw - ih, ih * 0.7f),
+                            cornerRadius = CornerRadius(ih * 0.35f),
+                        )
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+        ) {
+            items.forEachIndexed { i, it ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier
+                        .then(it.sharedKey?.let { k -> Modifier.sharedSection(k) } ?: Modifier)
+                        .onGloballyPositioned { c ->
+                            val row = rowCoords ?: return@onGloballyPositioned
+                            val x = c.positionInRoot().x - row.positionInRoot().x
+                            starts[i] = x
+                            ends[i] = x + c.size.width
+                        }
+                        .focusRequester(requesters[i])
+                        .focusProperties { canFocus = focusEnabled }
+                        .onFocusChanged { f -> if (f.isFocused) { current = i; onFocused(i) } }
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = it.onClick)
+                        // Sve sekcije iste sirine (traka je simetricna, izabrana je tacno na svom mestu).
+                        .width(250.dp)
+                        .padding(vertical = 22.dp),
+                ) {
+                    val on = i == current
+                    Icon(it.icon, null, tint = Color.White.copy(alpha = if (on) 1f else 0.6f), modifier = Modifier.size(30.dp))
+                    Text(
+                        it.label,
+                        color = Color.White.copy(alpha = if (on) 1f else 0.6f),
+                        fontSize = 20.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        letterSpacing = 1.5.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 3) Staklene plocice (mirne, bez drhtanja): na fokusu se uvecaju i dobiju boju sekcije. */
+@Composable
+private fun Tiles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    val inspection = LocalInspectionMode.current
+    Row(Modifier.padding(bottom = 64.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+        items.forEachIndexed { i, item ->
+            var focused by remember { mutableStateOf(false) }
+            val on = focused || (inspection && focusEnabled && i == index)
+            val scale by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = 0.6f, stiffness = 380f), label = "tile")
+            val shape = RoundedCornerShape(28.dp)
+            Column(
+                verticalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
+                    .size(250.dp, 190.dp)
+                    .graphicsLayer { scaleX = scale; scaleY = scale }
+                    .focusRequester(requesters[i])
+                    .focusProperties { canFocus = focusEnabled }
+                    .onFocusChanged { if (it.isFocused) onFocused(i); focused = it.isFocused }
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick)
+                    .clip(shape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                if (on) item.accent.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.10f),
+                                Color.White.copy(alpha = 0.03f),
+                            ),
+                        ),
+                    )
+                    .border(if (on) 2.dp else 1.dp, Color.White.copy(alpha = if (on) 0.75f else 0.18f), shape)
+                    .padding(22.dp),
+            ) {
+                Icon(item.icon, null, tint = Color.White, modifier = Modifier.size(52.dp))
+                Text(item.label, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+        }
+    }
+}
+
+/**
+ * 4) Veliki mehur: jedan stakleni mehur preko sve tri sekcije. Tamo gde je fokus, mehur se
+ * nadima gore i dole (glatko, bez vidljivih granica), a ispupcenje "teče" za fokusom kao zele.
+ */
+@Composable
+private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    var current by remember { mutableStateOf(index) }
+    var hasFocus by remember { mutableStateOf(false) }
+    val inspection = LocalInspectionMode.current
+    val center = remember { Animatable(index.toFloat()) }
+    val swell = remember { Animatable(1f) }
+    val outline = remember { OutlineBuilder(160) }
+    val accent by animateColorAsState(items[current].accent, tween(380), label = "blobAccent")
+    val glow by animateFloatAsState(if (hasFocus || inspection) 1f else 0.5f, tween(300), label = "blobGlow")
+    LaunchedEffect(current) {
+        if (center.value == current.toFloat()) return@LaunchedEffect
+        launch { center.animateTo(current.toFloat(), spring(dampingRatio = 0.72f, stiffness = 260f)) }
+        // Zele: ispupcenje se malo spusti dok putuje, pa nabubri sa blagim odskokom.
+        swell.snapTo(0.7f)
+        swell.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 170f))
+    }
+    val segment = 280.dp
+    val barHalf = 62.dp   // traka izmedju mehura (tanja od krajnjih krugova)
+    val endR = 84.dp      // krajnji mehuri: uvek savrseni krugovi
+    val bigR = 130.dp     // izabrana sekcija: krug ovog poluprecnika
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 40.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(segment * (items.size - 1) + bigR * 2 + 40.dp, bigR * 2 + 50.dp)
+                .onFocusChanged { hasFocus = it.hasFocus }
+                .drawBehind {
+                    val seg = segment.toPx()
+                    val rb = barHalf.toPx()
+                    val re = endR.toPx()
+                    val rBig = bigR.toPx()
+                    val cy = size.height / 2f
+                    val firstC = size.width / 2f - seg * (items.size - 1) / 2f
+                    val lastC = firstC + seg * (items.size - 1)
+                    val k = 40.dp.toPx()
+                    // Poluprecnik kruga svake sekcije: krajnje su uvek krug (endR), srednje su deo trake;
+                    // izabrana (prema animiranom centru) naraste do bigR.
+                    val radii = FloatArray(items.size) { i ->
+                        val sel = (1f - kotlin.math.abs(center.value - i)).coerceIn(0f, 1f) * swell.value
+                        val rest = if (i == 0 || i == items.lastIndex) re else rb
+                        rest + (rBig - rest) * sel
+                    }
+                    fun smax(a: Float, b: Float, kk: Float): Float {
+                        if (kk < 0.5f) return maxOf(a, b)
+                        val h = (0.5f + 0.5f * (b - a) / kk).coerceIn(0f, 1f)
+                        return a + (b - a) * h + kk * h * (1f - h)
+                    }
+                    fun half(x: Float): Float {
+                        // Traka postoji samo izmedju centara krajnjih krugova, pa nikad ne izlazi van njih.
+                        val inside = x in firstC..lastC
+                        var hh = if (inside) rb else 0f
+                        for (i in radii.indices) {
+                            val dx = kotlin.math.abs(x - (firstC + seg * i))
+                            val rr = radii[i]
+                            // Srednja sekcija koja nije izabrana je samo traka (bez izbocine).
+                            if (i != 0 && i != radii.lastIndex && rr <= rb + 0.5f) continue
+                            val circ = if (dx >= rr) 0f else kotlin.math.sqrt(rr * rr - dx * dx)
+                            // Meki "vrat" samo tamo gde se krug spaja sa trakom (ne u centru kruga ni na spoljnoj strani),
+                            // pa krajnji krugovi ostaju cisti krugovi bez zareza.
+                            // kk < (rr - rb): na liniji centra krug je uvek visi od trake za vise od kk,
+                            // pa je oblik neprekidan i krug cist (bez zareza i izbocina).
+                            val kk = minOf(k, 0.9f * (rr - rb))
+                            hh = if (inside && circ > 0f) smax(hh, circ, kk) else maxOf(hh, circ)
+                        }
+                        return hh
+                    }
+                    val from = firstC - radii.first()
+                    val to = lastC + radii.last()
+                    val n = 80
+                    val path = outline.custom { xs, ys ->
+                        for (i in 0 until n) {
+                            val t = i.toFloat() / n
+                            val x = (from + to) / 2f - (to - from) / 2f * kotlin.math.cos(Math.PI.toFloat() * t)
+                            xs[i] = x; ys[i] = cy - half(x)
+                            val xb = (from + to) / 2f + (to - from) / 2f * kotlin.math.cos(Math.PI.toFloat() * t)
+                            xs[n + i] = xb; ys[n + i] = cy + half(xb)
+                        }
+                    }
+                    val c = firstC + seg * center.value
+                    val R = radii.max()
+                    drawGlass(path, (from + to) / 2f, cy, (to - from) / 2f, R, accent, glow, baseFill = Color.White.copy(alpha = 0.03f))
+                    drawPath(
+                        path,
+                        Brush.radialGradient(
+                            0f to accent.copy(alpha = 0.32f * glow),
+                            0.65f to accent.copy(alpha = 0.10f * glow),
+                            1f to Color.Transparent,
+                            center = Offset(c, cy),
+                            radius = R * 1.25f,
+                        ),
+                    )
+                    drawOval(
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * glow), Color.Transparent), startY = cy - R * 0.86f, endY = cy - R * 0.35f),
+                        topLeft = Offset(c - R * 0.55f, cy - R * 0.86f),
+                        size = Size(R * 1.1f, R * 0.5f),
+                    )
+                },
+        ) {
+            Row {
+                items.forEachIndexed { i, item ->
+                    val on = i == current
+                    val scale by animateFloatAsState(if (on) 1.22f else 0.92f, spring(dampingRatio = 0.55f, stiffness = 260f), label = "blobItem")
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
+                            .size(segment, endR * 2)
+                            .focusRequester(requesters[i])
+                            .focusProperties { canFocus = focusEnabled }
+                            .onFocusChanged { f -> if (f.isFocused) { current = i; onFocused(i) } }
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick)
+                            .graphicsLayer { scaleX = scale; scaleY = scale },
+                    ) {
+                        Icon(item.icon, null, tint = Color.White.copy(alpha = if (on) 1f else 0.55f), modifier = Modifier.size(46.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            item.label,
+                            color = Color.White.copy(alpha = if (on) 1f else 0.55f),
+                            fontSize = 20.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            letterSpacing = 1.5.sp,
+                        )
+                    }
+                }
+            }
+        }
+        Crossfade(items[current].hint, animationSpec = tween(260), label = "blobHint") { hint ->
+            Text(hint, color = Color.White.copy(alpha = 0.55f), fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp).height(22.dp))
+        }
+    }
+}

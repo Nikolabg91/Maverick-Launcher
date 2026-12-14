@@ -1,0 +1,297 @@
+package com.maverick.launcher.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.UUID
+
+enum class Language(val label: String, val locale: Locale) {
+    SR("Srpski", Locale.forLanguageTag("sr-Latn-RS")),
+    EN("English", Locale.US),
+}
+
+enum class DockMode { ON_DEMAND, ALWAYS, OFF }
+
+/** Dugmici u traci (pored aplikacija). Podrazumevano samo "Sve aplikacije". */
+enum class DockButton { HOME, CINEMA, MUSIC, SETTINGS, OPTIMIZE, ALL_APPS }
+
+/** Izgled pocetnog ekrana. */
+enum class HomeLayout { BUBBLES, SLIDER, TILES, BLOB }
+
+/** Velicina mehura u traci (dp). */
+enum class DockSize(val bubble: Int) { SMALL(52), MEDIUM(62), LARGE(74) }
+
+data class DockSettings(
+    val mode: DockMode = DockMode.ON_DEMAND,
+    val animated: Boolean = true,
+    /** Paketi aplikacija u traci, redom. Prazno = automatski izbor (prve TV aplikacije). */
+    val apps: List<String> = emptyList(),
+    val buttons: Set<DockButton> = setOf(DockButton.ALL_APPS),
+    val size: DockSize = DockSize.MEDIUM,
+) {
+    companion object {
+        const val MAX_APPS = 8
+    }
+}
+
+/** Pozadina: samo izbor tamnog gradijenta (staticna, ne trosi resurse). */
+enum class GradientPreset(val top: Long, val bottom: Long) {
+    GRAPHITE(0xFF1C1E21, 0xFF0E0F11),
+    MIDNIGHT(0xFF141B2B, 0xFF080B12),
+    PLUM(0xFF221829, 0xFF0E0A12),
+    FOREST(0xFF15211C, 0xFF09100D),
+    EMBER(0xFF2A1A16, 0xFF110B0A),
+    OCEAN(0xFF0E2C36, 0xFF061118),
+}
+
+/** Sta se vidi u gornjoj traci. */
+data class StatusBarSettings(
+    val network: Boolean = true,
+    val bluetooth: Boolean = true,
+    val battery: Boolean = true,
+    val clock: Boolean = true,
+    val date: Boolean = true,
+    val weather: Boolean = true,
+    val location: Boolean = true,
+)
+
+/** Podesavanja jednog profila (svaki profil ima svoja). */
+data class LauncherSettings(
+    val language: Language = Language.SR,
+    val dock: DockSettings = DockSettings(),
+    val gradient: GradientPreset = GradientPreset.GRAPHITE,
+    val homeLayout: HomeLayout = HomeLayout.BUBBLES,
+    val status: StatusBarSettings = StatusBarSettings(),
+    /** Paket icon pack-a ili null za originalne ikonice. */
+    val iconPack: String? = null,
+    /** Ikonica po aplikaciji: "banner" ili "pack:<paket icon pack-a>". */
+    val customIcons: Map<String, String> = emptyMap(),
+    /** Aplikacija koju otvara mehur "TV" (bira se pri prvom otvaranju). */
+    val tvApp: String? = null,
+    /** Aplikacija za muziku (otvara se kad nema muzickog feed-a). */
+    val musicApp: String? = null,
+    /** Aplikacije cije kanale prikazuje ekran Muzika; null = jos nije izabrano (prvi pritisak na Muziku pita). */
+    val musicFeedApps: Set<String>? = null,
+    /** Aplikacija za YouTube (null = automatski SmartTube). */
+    val youtubeApp: String? = null,
+    /** "Nastavi da gledas": Android Watch Next + kanali tipa Continue Watching / History. */
+    val feedWatchNext: Boolean = true,
+    /** Aplikacije iskljucene iz feed-a (podrazumevano su sve ukljucene). */
+    val feedExcluded: Set<String> = emptySet(),
+    /** Izvori iskljuceni iz pretrage. */
+    val searchExcluded: Set<String> = emptySet(),
+    /** Accessibility servis: Home dugme uvek vodi na Maverick. */
+    val overrideHome: Boolean = false,
+    /** Accessibility servis: ako se pojavi sistemski launcher, odmah prebaci na Maverick. */
+    val skipStockLauncher: Boolean = false,
+    /** Blaga automatska optimizacija memorije (samo pozadinski procesi, uz pritisak na memoriju). */
+    val autoOptimize: Boolean = true,
+)
+
+data class Profile(val id: String, val name: String, val birthYear: Int? = null)
+
+/** Podaci uredjaja (zajednicki za sve profile). */
+data class DeviceState(
+    /** Launcher koji je bio podrazumevani pre Mavericka (za vracanje). */
+    val previousHome: String? = null,
+    /** Servisi pristupacnosti pre Mavericka. */
+    val previousAccessibility: String? = null,
+    /** Sistemski launcheri koje je iskljucio Maverick (samo njih vraca). */
+    val disabledByUs: Set<String> = emptySet(),
+    /** Prvo pokretanje: pitanje za automatsko podesavanje je vec postavljeno. */
+    val setupPromptShown: Boolean = false,
+    /** SHA-256 PIN-a za zakljucane aplikacije (null = nema PIN-a). */
+    val pinHash: String? = null,
+    val lockedApps: Set<String> = emptySet(),
+)
+
+/** Jedno mesto za sva podesavanja (deli ga i accessibility servis). */
+class SettingsRepository private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    private val _profiles = MutableStateFlow(readProfiles())
+    /** Definisani profili; prazno = nema profila (koristi se podrazumevani). */
+    val profiles: StateFlow<List<Profile>> = _profiles.asStateFlow()
+
+    private val _activeId = MutableStateFlow(prefs.getString(KEY_ACTIVE, DEFAULT_ID) ?: DEFAULT_ID)
+    val activeId: StateFlow<String> = _activeId.asStateFlow()
+
+    private val _settings = MutableStateFlow(readSettings(_activeId.value))
+    val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
+
+    private val _device = MutableStateFlow(readDevice())
+    val device: StateFlow<DeviceState> = _device.asStateFlow()
+
+    fun update(transform: (LauncherSettings) -> LauncherSettings) {
+        val new = transform(_settings.value)
+        _settings.value = new
+        prefs.edit().putString(KEY_SETTINGS + _activeId.value, writeSettings(new).toString()).apply()
+    }
+
+    fun updateDevice(transform: (DeviceState) -> DeviceState) {
+        val new = transform(_device.value)
+        _device.value = new
+        prefs.edit().putString(KEY_DEVICE, writeDevice(new).toString()).apply()
+    }
+
+    /** Novi profil krece od kopije trenutnih podesavanja i odmah postaje aktivan. */
+    fun addProfile(name: String, birthYear: Int?) {
+        val p = Profile(UUID.randomUUID().toString().take(8), name.trim().ifBlank { "Profil ${_profiles.value.size + 1}" }, birthYear)
+        prefs.edit().putString(KEY_SETTINGS + p.id, writeSettings(_settings.value).toString()).apply()
+        saveProfiles(_profiles.value + p)
+        switchProfile(p.id)
+    }
+
+    fun editProfile(id: String, name: String, birthYear: Int?) =
+        saveProfiles(_profiles.value.map { if (it.id == id) it.copy(name = name, birthYear = birthYear) else it })
+
+    fun deleteProfile(id: String) {
+        val rest = _profiles.value.filter { it.id != id }
+        saveProfiles(rest)
+        prefs.edit().remove(KEY_SETTINGS + id).apply()
+        if (_activeId.value == id) switchProfile(rest.firstOrNull()?.id ?: DEFAULT_ID)
+    }
+
+    fun switchProfile(id: String) {
+        _activeId.value = id
+        prefs.edit().putString(KEY_ACTIVE, id).apply()
+        _settings.value = readSettings(id)
+    }
+
+    private fun saveProfiles(list: List<Profile>) {
+        _profiles.value = list
+        prefs.edit().putString(KEY_PROFILES, JSONArray(list.map { p ->
+            JSONObject().put("id", p.id).put("name", p.name).apply { p.birthYear?.let { put("birthYear", it) } }
+        }).toString()).apply()
+    }
+
+    private fun readProfiles(): List<Profile> = runCatching {
+        val a = JSONArray(prefs.getString(KEY_PROFILES, null) ?: return emptyList())
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            Profile(o.getString("id"), o.getString("name"), if (o.has("birthYear")) o.getInt("birthYear") else null)
+        }
+    }.getOrDefault(emptyList())
+
+    private fun readSettings(id: String): LauncherSettings = runCatching {
+        // Stara verzija je imala jedan kljuc "settings" (prenosi se u podrazumevani profil).
+        val raw = prefs.getString(KEY_SETTINGS + id, null) ?: (if (id == DEFAULT_ID) prefs.getString(LEGACY_KEY, null) else null)
+        val o = JSONObject(raw ?: return LauncherSettings())
+        val d = o.optJSONObject("dock") ?: JSONObject()
+        val st = o.optJSONObject("status") ?: JSONObject()
+        LauncherSettings(
+            language = enumOr(o.optString("language"), Language.SR),
+            dock = DockSettings(
+                mode = enumOr(d.optString("mode"), DockMode.ON_DEMAND),
+                animated = d.optBoolean("animated", true),
+                apps = d.optJSONArray("apps").strings(),
+                buttons = if (d.has("buttons")) d.optJSONArray("buttons").strings().mapNotNull { n -> runCatching { DockButton.valueOf(n) }.getOrNull() }.toSet()
+                else DockSettings().buttons,
+                size = enumOr(d.optString("size"), DockSize.MEDIUM),
+            ),
+            gradient = enumOr(o.optString("gradient"), GradientPreset.GRAPHITE),
+            homeLayout = enumOr(o.optString("homeLayout"), HomeLayout.BUBBLES),
+            status = StatusBarSettings(
+                network = st.optBoolean("network", true),
+                bluetooth = st.optBoolean("bluetooth", true),
+                battery = st.optBoolean("battery", true),
+                clock = st.optBoolean("clock", true),
+                date = st.optBoolean("date", true),
+                weather = st.optBoolean("weather", true),
+                location = st.optBoolean("location", true),
+            ),
+            iconPack = o.optString("iconPack").ifBlank { null },
+            tvApp = o.optString("tvApp").ifBlank { null },
+            musicApp = o.optString("musicApp").ifBlank { null },
+            musicFeedApps = if (o.has("musicFeedApps")) o.optJSONArray("musicFeedApps").strings().toSet() else null,
+            youtubeApp = o.optString("youtubeApp").ifBlank { null },
+            customIcons = o.optJSONObject("customIcons")?.let { c -> c.keys().asSequence().associateWith { c.getString(it) } }.orEmpty(),
+            feedWatchNext = o.optBoolean("feedWatchNext", true),
+            feedExcluded = o.optJSONArray("feedExcluded").strings().toSet(),
+            searchExcluded = o.optJSONArray("searchExcluded").strings().toSet(),
+            overrideHome = o.optBoolean("overrideHome", false),
+            skipStockLauncher = o.optBoolean("skipStockLauncher", false),
+            autoOptimize = o.optBoolean("autoOptimize", true),
+        )
+    }.getOrDefault(LauncherSettings())
+
+    private fun writeSettings(s: LauncherSettings) = JSONObject().apply {
+        put("language", s.language.name)
+        put("dock", JSONObject().apply {
+            put("mode", s.dock.mode.name)
+            put("animated", s.dock.animated)
+            put("apps", JSONArray(s.dock.apps))
+            put("buttons", JSONArray(s.dock.buttons.map { it.name }))
+            put("size", s.dock.size.name)
+        })
+        put("gradient", s.gradient.name)
+        put("homeLayout", s.homeLayout.name)
+        put("status", JSONObject().apply {
+            put("network", s.status.network); put("bluetooth", s.status.bluetooth); put("battery", s.status.battery)
+            put("clock", s.status.clock); put("date", s.status.date); put("weather", s.status.weather); put("location", s.status.location)
+        })
+        put("iconPack", s.iconPack ?: "")
+        put("customIcons", JSONObject(s.customIcons))
+        put("tvApp", s.tvApp ?: "")
+        put("musicApp", s.musicApp ?: "")
+        s.musicFeedApps?.let { put("musicFeedApps", JSONArray(it.toList())) }
+        put("youtubeApp", s.youtubeApp ?: "")
+        put("feedWatchNext", s.feedWatchNext)
+        put("feedExcluded", JSONArray(s.feedExcluded.toList()))
+        put("searchExcluded", JSONArray(s.searchExcluded.toList()))
+        put("overrideHome", s.overrideHome)
+        put("skipStockLauncher", s.skipStockLauncher)
+        put("autoOptimize", s.autoOptimize)
+    }
+
+    private fun readDevice(): DeviceState = runCatching {
+        val o = JSONObject(prefs.getString(KEY_DEVICE, null) ?: prefs.getString(LEGACY_KEY, null) ?: return DeviceState())
+        DeviceState(
+            previousHome = o.optString("previousHome").ifBlank { null },
+            previousAccessibility = if (o.has("previousAccessibility")) o.optString("previousAccessibility") else null,
+            disabledByUs = o.optJSONArray("disabledByUs").strings().toSet(),
+            setupPromptShown = o.optBoolean("setupPromptShown", false),
+            pinHash = o.optString("pinHash").ifBlank { null },
+            lockedApps = o.optJSONArray("lockedApps").strings().toSet(),
+        )
+    }.getOrDefault(DeviceState())
+
+    private fun writeDevice(d: DeviceState) = JSONObject().apply {
+        put("previousHome", d.previousHome ?: "")
+        d.previousAccessibility?.let { put("previousAccessibility", it) }
+        put("disabledByUs", JSONArray(d.disabledByUs.toList()))
+        put("setupPromptShown", d.setupPromptShown)
+        put("pinHash", d.pinHash ?: "")
+        put("lockedApps", JSONArray(d.lockedApps.toList()))
+    }
+
+    companion object {
+        const val DEFAULT_ID = "default"
+        private const val LEGACY_KEY = "settings"
+        private const val KEY_SETTINGS = "settings_"
+        private const val KEY_DEVICE = "device"
+        private const val KEY_PROFILES = "profiles"
+        private const val KEY_ACTIVE = "active_profile"
+
+        fun hashPin(pin: String): String =
+            MessageDigest.getInstance("SHA-256").digest("maverick:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
+
+        @Volatile private var instance: SettingsRepository? = null
+
+        fun get(context: Context): SettingsRepository =
+            instance ?: synchronized(this) {
+                instance ?: SettingsRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
+    runCatching { enumValueOf<E>(name!!) }.getOrDefault(default)
+
+private fun JSONArray?.strings(): List<String> =
+    if (this == null) emptyList() else (0 until length()).map { getString(it) }.filter { it.isNotBlank() }

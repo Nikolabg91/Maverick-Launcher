@@ -1,0 +1,263 @@
+package com.maverick.launcher.data
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+
+/** Svi izvori sadrzaja za Bioskop, Muziku i pretragu. [installed] = paket -> ime instaliranih aplikacija. */
+interface ContentRepository {
+    /** Brzo: bez mrezne provere originala (koriste se samo vec poznati). */
+    suspend fun feed(tab: MediaTab, settings: LauncherSettings, installed: Map<String, String>): MediaFeed
+    /** Dopuni originale (TVmaze/Wikidata) za stavke koje ih jos nemaju. */
+    suspend fun resolveOrigins(feed: MediaFeed): MediaFeed = feed
+    /** Sledeci upit cita kanale iznova. */
+    fun invalidate() {}
+    suspend fun search(query: String, settings: LauncherSettings, installed: Map<String, String>): List<SearchResult>
+    suspend fun music(settings: LauncherSettings, installed: Map<String, String>): MusicFeed
+    /** Aplikacije koje daju sadrzaj (za podesavanja feed-a i pretrage). */
+    suspend fun sources(installed: Map<String, String>): List<Provider>
+    /** Aplikacije koje mogu da daju muzicki feed (prvo muzicke), za izbor na ekranu Muzika. */
+    suspend fun musicCandidates(installed: Map<String, String>): List<String> =
+        Providers.MUSIC.flatMap { it.packageNames }.filter { it in installed }
+}
+
+class RealContentRepository(context: Context) : ContentRepository {
+    private val pm = context.packageManager
+    private val tv = TvProviderSource(context, LocalAdb.get(context))
+    private val cinemeta = CinemetaSource()
+    private val origins = OriginResolver(context)
+    /** Zanr po IMDb id-u (trajni kes, da se ne trazi ponovo). */
+    private val genrePrefs = context.getSharedPreferences("genres", Context.MODE_PRIVATE)
+
+    override suspend fun feed(tab: MediaTab, settings: LauncherSettings, installed: Map<String, String>): MediaFeed =
+        if (tab == MediaTab.YOUTUBE) youtubeFeed(settings, installed) else coroutineScope {
+            val type = if (tab == MediaTab.MOVIES) ContentType.MOVIE else ContentType.SERIES
+            val year = Calendar.getInstance().get(Calendar.YEAR)
+            val newest = async {
+                runCatching {
+                    val a = cinemeta.newest(type, year)
+                    if (a.size < 10) a + cinemeta.newest(type, year - 1) else a
+                }.getOrDefault(emptyList())
+            }
+            val popular = async { runCatching { cinemeta.popular(type) }.getOrDefault(emptyList()) }
+            val allChannels = async(Dispatchers.IO) {
+                tv.channels(installed).filter { ch ->
+                    val p = Providers.forPackage(ch.packageName)
+                    allowed(p, settings.feedExcluded) && p != Providers.SMARTTUBE && !isMusic(ch)
+                }
+            }
+            val cont = async {
+                val fromChannels = if (settings.feedWatchNext) allChannels.await().filter { it.isContinue }.flatMap { it.programs } else emptyList()
+                (continueWatching(settings, installed) + fromChannels)
+                    .distinctBy { it.imdbId ?: it.title.lowercase() }
+                    .filter { it.type == type || (type == ContentType.MOVIE && it.type == ContentType.VIDEO) }
+            }
+            val channels = async {
+                allChannels.await().filter { ch ->
+                    !ch.isContinue &&
+                        (ch.dominantType == type || (type == ContentType.MOVIE && ch.dominantType in listOf(ContentType.VIDEO, ContentType.CHANNEL)))
+                }
+            }
+            val n = newest.await().take(20).map { it.toItem(isNew = true) }
+            val p = popular.await().take(20).map { it.toItem(isPopular = true) }
+            val c = cont.await()
+            val resolved = withCachedOrigins(n + p + c)
+            MediaFeed(
+                new = resolved.subList(0, n.size),
+                popular = resolved.subList(n.size, n.size + p.size),
+                continueWatching = resolved.subList(n.size + p.size, resolved.size),
+                channels = channels.await().map { Shelf(it.name, it.programs, Providers.forPackage(it.packageName, installed[it.packageName])) },
+            )
+        }
+
+    /** YouTube tab = sadrzaj iz SmartTube-a (Watch Next + njegovi kanali). */
+    /** Aplikacija za YouTube: izbor korisnika, inace SmartTube. */
+    private fun youtubeProvider(settings: LauncherSettings, installed: Map<String, String>): Provider =
+        settings.youtubeApp?.let { Providers.forPackage(it, installed[it]) } ?: Providers.SMARTTUBE
+
+    private suspend fun youtubeFeed(settings: LauncherSettings, installed: Map<String, String>): MediaFeed = withContext(Dispatchers.IO) {
+        val yt = youtubeProvider(settings, installed)
+        if (!allowed(yt, settings.feedExcluded)) return@withContext MediaFeed()
+        val isSmartTube = { pkg: String? -> pkg != null && pkg in yt.packageNames }
+        fun ContentItem.asYoutube() = copy(origin = Providers.YOUTUBE, source = yt, availableOn = listOf(yt))
+        val all = tv.channels(installed).filter { isSmartTube(it.packageName) }
+        val (history, channels) = all.partition { it.isContinue }
+        val cont = if (settings.feedWatchNext) {
+            tv.watchNext(installed).filter { isSmartTube(it.launchPackage) } + history.flatMap { it.programs }
+        } else emptyList()
+        // SmartTube: Subscriptions -> Novo, Recommended -> Popularno, History -> Nastavi da gledas.
+        val subs = channels.firstOrNull { it.name.contains("subscr", true) } ?: channels.getOrNull(0)
+        val rec = channels.firstOrNull { it.name.contains("recommend", true) && it != subs } ?: channels.firstOrNull { it != subs }
+        MediaFeed(
+            new = subs?.programs.orEmpty().map { it.asYoutube() },
+            continueWatching = cont.distinctBy { it.launchUri ?: it.id }.map { it.asYoutube() },
+            popular = rec?.programs.orEmpty().map { it.asYoutube() },
+            channels = (channels - setOfNotNull(subs, rec)).map { ch -> Shelf(ch.name, ch.programs.map { it.asYoutube() }, yt) },
+        )
+    }
+
+    private suspend fun continueWatching(settings: LauncherSettings, installed: Map<String, String>): List<ContentItem> =
+        if (!settings.feedWatchNext) emptyList()
+        else tv.watchNext(installed)
+            .filter { it.source?.let { p -> allowed(p, settings.feedExcluded) } ?: true }
+            .filter { it.launchPackage !in Providers.SMARTTUBE.packageNames }
+            .filter { it.type != ContentType.MUSIC && it.launchPackage?.let(::isMusicApp) != true }
+
+    override suspend fun search(query: String, settings: LauncherSettings, installed: Map<String, String>): List<SearchResult> = coroutineScope {
+        val q = query.trim()
+        if (q.length < 2) return@coroutineScope emptyList()
+        val excluded = settings.searchExcluded
+        val catalog = async {
+            if (!allowed(Providers.STREMIO, excluded)) return@async emptyList()
+            val movies = async { runCatching { cinemeta.search(ContentType.MOVIE, q) }.getOrDefault(emptyList()) }
+            val series = async { runCatching { cinemeta.search(ContentType.SERIES, q) }.getOrDefault(emptyList()) }
+            withOrigins((movies.await().take(8) + series.await().take(8)).map { it.toItem() })
+        }
+        val apps = async(Dispatchers.IO) {
+            (tv.watchNext(installed) + tv.channels(installed).flatMap { it.programs })
+                .filter { it.title.contains(q, ignoreCase = true) && (it.source?.let { p -> allowed(p, excluded) } ?: true) }
+                .distinctBy { it.title.lowercase() to it.source?.id }
+                .take(20)
+        }
+        val results = mutableListOf<SearchResult>()
+        catalog.await().forEach { item ->
+            results += SearchResult(item, Providers.STREMIO)
+            val origin = item.origin
+            if (origin.packageNames.any { it in installed } && allowed(origin, excluded) && origin != Providers.STREMIO) {
+                results += SearchResult(item, origin)
+            }
+        }
+        apps.await().forEach { item -> results += SearchResult(item, item.source ?: item.origin) }
+        val yt = youtubeProvider(settings, installed)
+        val smartTube = yt.packageNames.firstOrNull { it in installed }
+        if (smartTube != null && allowed(yt, excluded)) {
+            results += SearchResult(
+                ContentItem(
+                    id = YOUTUBE_SEARCH_ID,
+                    title = q,
+                    type = ContentType.VIDEO,
+                    year = null,
+                    origin = Providers.YOUTUBE,
+                    source = yt,
+                    launchUri = "https://www.youtube.com/results?search_query=${Http.encode(q)}",
+                    launchPackage = smartTube,
+                ),
+                yt,
+            )
+        }
+        results
+    }
+
+    override suspend fun music(settings: LauncherSettings, installed: Map<String, String>): MusicFeed = withContext(Dispatchers.IO) {
+        // Muzika je potpuno odvojena od Bioskopa: samo muzicke aplikacije, nikad video servisi.
+        val chosen = settings.musicFeedApps
+        val channels = tv.channels(installed).filter { isMusic(it) && (chosen == null || it.packageName in chosen) }
+            .map { ch -> ch.copy(programs = ch.programs.map { it.asMusic() }) }
+        val recent = tv.watchNext(installed).filter { item ->
+            val pkg = item.launchPackage
+            pkg != null && !isVideoApp(pkg) && (item.type == ContentType.MUSIC || isMusicApp(pkg)) && (chosen == null || pkg in chosen)
+        }.map { it.asMusic() }
+        MusicFeed(
+            nowPlaying = recent.firstOrNull(),
+            recent = recent.drop(1).take(4),
+            playlists = channels.firstOrNull()?.programs.orEmpty(),
+            genres = channels.drop(1).flatMap { it.programs }.take(16),
+        )
+    }
+
+    override suspend fun sources(installed: Map<String, String>): List<Provider> = withContext(Dispatchers.IO) {
+        allSources(installed).filter { p -> p.packageNames.none { isMusicApp(it) } }
+    }
+
+    private suspend fun allSources(installed: Map<String, String>): List<Provider> = withContext(Dispatchers.IO) {
+        val publishing = (tv.watchNext(installed).mapNotNull { it.launchPackage } + tv.channels(installed).map { it.packageName })
+            .distinct().map { Providers.forPackage(it, installed[it]) }
+        val known = Providers.KNOWN.filter { p -> p.packageNames.any { it in installed } }
+        (listOf(Providers.STREMIO) + known + publishing).distinctBy { it.id }
+    }
+
+    override suspend fun musicCandidates(installed: Map<String, String>): List<String> = withContext(Dispatchers.IO) {
+        // Samo muzicke aplikacije (poznate, kategorija "Audio" ili kanali sa muzikom); video servisi nikad.
+        val fromChannels = tv.channels(installed).filter { isMusic(it) }.map { it.packageName }
+        val fromWatchNext = tv.watchNext(installed).filter { it.type == ContentType.MUSIC }.mapNotNull { it.launchPackage }
+        val installedMusic = installed.keys.filter { isMusicApp(it) }
+        (Providers.MUSIC.flatMap { it.packageNames } + fromChannels + fromWatchNext + installedMusic)
+            .distinct().filter { it in installed && !isVideoApp(it) }
+    }
+
+    override fun invalidate() = tv.invalidate()
+
+    override suspend fun resolveOrigins(feed: MediaFeed): MediaFeed {
+        val all = withGenres(feed.new + feed.continueWatching + feed.popular)
+        val r = if (all.none { it.imdbId != null && it.origin == Providers.UNKNOWN }) all else withOrigins(all)
+        val a = feed.new.size
+        val b = a + feed.continueWatching.size
+        return feed.copy(new = r.subList(0, a), continueWatching = r.subList(a, b), popular = r.subList(b, r.size))
+    }
+
+    /** Dopuni zanr stavkama koje imaju samo IMDb id (Cinemeta meta, max 6 istovremeno, kes na disku). */
+    private suspend fun withGenres(items: List<ContentItem>): List<ContentItem> = coroutineScope {
+        val missing = items.filter { it.genre == null && it.imdbId != null }.distinctBy { it.imdbId }
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        val found = missing.map { i ->
+            async {
+                val id = i.imdbId!!
+                genrePrefs.getString(id, null)?.let { return@async id to it }
+                gate.withPermit {
+                    runCatching { cinemeta.genreOf(i.type, id) }.getOrNull()?.also { genrePrefs.edit().putString(id, it).apply() }
+                }?.let { id to it }
+            }
+        }.awaitAll().filterNotNull().toMap()
+        items.map { i -> if (i.genre == null) found[i.imdbId]?.let { i.copy(genre = it) } ?: i else i }
+    }
+
+    private fun withCachedOrigins(items: List<ContentItem>): List<ContentItem> {
+        val map = origins.cached(items.mapNotNull { it.imdbId })
+        return items.map { i ->
+            val o = map[i.imdbId]?.let { i.copy(origin = it) } ?: i
+            if (o.genre == null && o.imdbId != null) genrePrefs.getString(o.imdbId, null)?.let { o.copy(genre = it) } ?: o else o
+        }
+    }
+
+    private suspend fun withOrigins(items: List<ContentItem>): List<ContentItem> {
+        val ids = items.mapNotNull { i -> i.imdbId?.let { it to i.type } }
+        if (ids.isEmpty()) return items
+        val map = runCatching { origins.resolve(ids) }.getOrDefault(emptyMap())
+        return items.map { i -> map[i.imdbId]?.let { i.copy(origin = it) } ?: i }
+    }
+
+    private fun CinemetaSource.Meta.toItem(isNew: Boolean = false, isPopular: Boolean = false) = ContentItem(
+        id = imdbId,
+        title = name,
+        type = type,
+        year = year,
+        origin = Providers.UNKNOWN,
+        source = Providers.STREMIO,
+        imageUrl = background ?: poster,
+        imdbId = imdbId,
+        launchUri = "stremio:///detail/${if (type == ContentType.SERIES) "series" else "movie"}/$imdbId",
+        isNew = isNew,
+        isPopular = isPopular,
+        genre = genre,
+    )
+
+    private fun isMusic(ch: TvChannel) =
+        !isVideoApp(ch.packageName) && (ch.dominantType == ContentType.MUSIC || isMusicApp(ch.packageName))
+
+    /** Muzicka aplikacija: poznata (Spotify, Deezer...) ili Android kategorija "Audio". */
+    private fun isMusicApp(pkg: String): Boolean =
+        Providers.MUSIC.any { pkg in it.packageNames } ||
+            (!isVideoApp(pkg) && runCatching { pm.getApplicationInfo(pkg, 0).category == android.content.pm.ApplicationInfo.CATEGORY_AUDIO }.getOrDefault(false))
+
+    private fun isVideoApp(pkg: String) = Providers.VIDEO.any { pkg in it.packageNames }
+
+    /** Muzicka stavka: oznaka i pustanje uvek iz aplikacije iz koje dolazi (Spotify, Deezer...). */
+    private fun ContentItem.asMusic() = copy(type = ContentType.MUSIC, origin = source ?: origin, imdbId = null)
+
+    private fun allowed(p: Provider, excluded: Set<String>) = p.id !in excluded
+}

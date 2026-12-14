@@ -1,0 +1,91 @@
+package com.maverick.launcher.data
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+
+data class HomeApp(val packageName: String, val label: String, val component: ComponentName)
+
+data class StockLauncher(val packageName: String, val label: String, val enabled: Boolean)
+
+data class SystemState(
+    val isDefaultLauncher: Boolean = false,
+    val accessibilityEnabled: Boolean = false,
+    val launchers: List<HomeApp> = emptyList(),
+    val tvPermission: Boolean = false,
+    /** Instalirani sistemski (fabricki) launcheri i da li su ukljuceni. */
+    val stockLaunchers: List<StockLauncher> = emptyList(),
+    /** Ime launchera koji je bio podrazumevani pre Mavericka. */
+    val previousHomeLabel: String? = null,
+    /** null = nije provereno, true = radi, false = nije dostupan. */
+    val adbAvailable: Boolean? = null,
+)
+
+/** Stanje launchera u sistemu (podrazumevani, accessibility servis, drugi i sistemski launcheri). */
+object LauncherSystem {
+
+    /** Poznati sistemski launcheri, redom po vaznosti. */
+    val STOCK_LAUNCHERS = listOf(
+        "com.google.android.apps.tv.launcherx",
+        "com.google.android.tvlauncher",
+        "com.google.android.leanbacklauncher",
+        "com.amazon.tv.launcher",
+        "com.android.tv.launcher",
+    )
+
+    fun state(context: Context, tvPermission: Boolean, previousHome: String?, adbAvailable: Boolean?) = SystemState(
+        isDefaultLauncher = isDefault(context),
+        accessibilityEnabled = isAccessibilityEnabled(context),
+        launchers = launchers(context),
+        tvPermission = tvPermission,
+        stockLaunchers = stockLaunchers(context),
+        previousHomeLabel = previousHome?.let { label(context, it) },
+        adbAvailable = adbAvailable,
+    )
+
+    fun isDefault(context: Context): Boolean = defaultHome(context) == context.packageName
+
+    /** Paket trenutnog podrazumevanog launchera ili null (bira se svaki put). */
+    fun defaultHome(context: Context): String? =
+        context.packageManager.resolveActivity(homeIntent(), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+            ?.takeIf { it != "android" && it != "com.android.tv.settings" && it != "com.android.settings" }
+
+    fun launchers(context: Context): List<HomeApp> {
+        val pm = context.packageManager
+        return pm.queryIntentActivities(homeIntent(), 0)
+            .filter { it.activityInfo.packageName != context.packageName && it.activityInfo.packageName !in SETTINGS_PACKAGES }
+            .map { HomeApp(it.activityInfo.packageName, it.loadLabel(pm).toString(), ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
+    }
+
+    fun stockLaunchers(context: Context): List<StockLauncher> {
+        val pm = context.packageManager
+        return STOCK_LAUNCHERS.mapNotNull { pkg ->
+            val info = runCatching { pm.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS) }.getOrNull() ?: return@mapNotNull null
+            val state = runCatching { pm.getApplicationEnabledSetting(pkg) }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            val enabled = when (state) {
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> info.enabled
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                else -> false
+            }
+            StockLauncher(pkg, info.loadLabel(pm).toString(), enabled)
+        }
+    }
+
+    fun label(context: Context, pkg: String): String = runCatching {
+        val pm = context.packageManager
+        pm.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS).loadLabel(pm).toString()
+    }.getOrDefault(pkg)
+
+    fun accessibilityServices(context: Context): String =
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+
+    fun isAccessibilityEnabled(context: Context): Boolean =
+        accessibilityServices(context).split(':').any { it.startsWith(context.packageName + "/") }
+
+    fun homeIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+
+    private val SETTINGS_PACKAGES = setOf("com.android.settings", "com.android.tv.settings")
+}
