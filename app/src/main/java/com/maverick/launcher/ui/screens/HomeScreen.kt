@@ -20,7 +20,7 @@ import androidx.compose.ui.layout.positionInRoot
 import com.maverick.launcher.ui.components.BlobGeometry
 import com.maverick.launcher.ui.components.OutlineBuilder
 import com.maverick.launcher.ui.components.drawGlass
-import com.maverick.launcher.ui.components.drawDropletTransfer
+import com.maverick.launcher.ui.components.drawLiquidTear
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -160,7 +160,7 @@ private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 1) Mehurici sa drhtanjem; pri prelazu fokusa kapljica se odvoji od jednog i stopi sa drugim. */
+/** 1) Mehurici sa drhtanjem; pri prelazu fokusa izmedju njih se razvuce tanak most tecnosti koji pukne. */
 @Composable
 private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
     val preview = com.maverick.launcher.ui.components.LocalAnimPreview.current.takeIf { LocalInspectionMode.current }
@@ -173,7 +173,7 @@ private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, ind
         from = to
         to = index
         drop.snapTo(0f)
-        drop.animateTo(1f, tween(640, easing = androidx.compose.animation.core.LinearEasing))
+        drop.animateTo(1f, tween(760, easing = androidx.compose.animation.core.LinearEasing))
     }
     Row(
         modifier = Modifier
@@ -187,17 +187,16 @@ private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, ind
                 val rim = 110.dp.toPx() * 0.92f
                 val cy = size.height / 2f
                 fun c(i: Int) = Offset(110.dp.toPx() + step * i, cy)
-                // Mehur koji gubi fokus je vec skoro normalne velicine, novi je uvecan (1.06).
-                fun rimAt(i: Int, scale: Float): (Float) -> Float = { phi -> rim * scale * (1f + shapes[i].first.offset(phi + Math.PI.toFloat() / 2f, 0f, 0f)) }
+                // Ivice mehura u pravcu suseda (mehur koji gubi fokus je normalan, novi uvecan 1.06).
+                fun rimAt(i: Int, scale: Float, phi: Float) = rim * scale * (1f + shapes[i].first.offset(phi + Math.PI.toFloat() / 2f, 0f, 0f))
                 fun shape(i: Int, scale: Float) = Path().apply {
                     addPath(shapes[i].second.stadium(c(i).x, c(i).y, rim * scale, rim * scale) { th -> shapes[i].first.offset(th, 0f, 0f) })
                 }
-                drawDropletTransfer(
-                    p,
-                    c(a), rimAt(a, 1.0f), shape(a, 1.0f),
-                    c(b), rimAt(b, 1.06f), shape(b, 1.06f),
-                    rd = 22.dp.toPx(), lift = 30.dp.toPx(),
-                )
+                val toRight = b > a
+                val pi = Math.PI.toFloat()
+                val xa = c(a).x + (if (toRight) 1f else -1f) * rimAt(a, 1f, if (toRight) 0f else pi)
+                val xb = c(b).x - (if (toRight) 1f else -1f) * rimAt(b, 1.06f, if (toRight) pi else 0f)
+                drawLiquidTear(p, xa, shape(a, 1f), xb, shape(b, 1.06f), cy)
             },
         horizontalArrangement = Arrangement.spacedBy(64.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -210,7 +209,7 @@ private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, ind
                 focusEnabled = focusEnabled,
                 previewHighlight = focusEnabled && i == index,
                 onFocused = { onFocused(i) },
-                wobbleDelayMs = 560,
+                wobbleDelayMs = (760 * com.maverick.launcher.ui.components.TEAR_SNAP).toLong(),
                 modifier = Modifier
                     .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
                     .size(220.dp)
@@ -368,7 +367,6 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
     val center = remember { Animatable(index.toFloat()) }
     val swell = remember { Animatable(1f) }
     val outline = remember { OutlineBuilder(160) }
-    val accent = com.maverick.launcher.ui.components.FocusGrey
     val glow by animateFloatAsState(if (hasFocus || inspection) 1f else 0.5f, tween(300), label = "blobGlow")
     LaunchedEffect(current) {
         if (center.value == current.toFloat()) return@LaunchedEffect
@@ -442,12 +440,13 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
                     }
                     val c = firstC + seg * center.value
                     val R = radii.max()
-                    drawGlass(path, (from + to) / 2f, cy, (to - from) / 2f, R, accent, glow, baseFill = Color.White.copy(alpha = 0.03f))
+                    drawGlass(path, (from + to) / 2f, cy, (to - from) / 2f, R, Color.White, glow, baseFill = Color.White.copy(alpha = 0.03f), innerGlow = false)
+                    // Kao ranije, ali bez boje sekcije: mek beli sjaj u izabranom krugu.
                     drawPath(
                         path,
                         Brush.radialGradient(
-                            0f to accent.copy(alpha = 0.32f * glow),
-                            0.65f to accent.copy(alpha = 0.10f * glow),
+                            0f to Color.White.copy(alpha = 0.16f * glow),
+                            0.65f to Color.White.copy(alpha = 0.05f * glow),
                             1f to Color.Transparent,
                             center = Offset(c, cy),
                             radius = R * 1.25f,

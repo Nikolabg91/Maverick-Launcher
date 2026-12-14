@@ -103,7 +103,6 @@ fun Dock(
     val inspection = LocalInspectionMode.current
     val preview = LocalAnimPreview.current.takeIf { inspection }
     val swirl = animation == com.maverick.launcher.data.DockAnimation.SWIRL
-    val sparks = remember { SwirlSparks() }
     val inflate = remember { Animatable(if (inspection && visible) 1f else 0f) }
     val progress = { preview ?: inflate.value }
     val wobbleTime = remember { mutableFloatStateOf(0f) }
@@ -131,7 +130,7 @@ fun Dock(
             rendered = true
             inflate.snapTo(0f)
             if (swirl) {
-                inflate.animateTo(1f, tween(1150, easing = androidx.compose.animation.core.LinearEasing))
+                inflate.animateTo(1f, tween(950, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
                 return@LaunchedEffect
             }
             launch {
@@ -188,7 +187,7 @@ fun Dock(
                     if (p <= 0.001f) return@drawBehind
                     if (swirl && p < 1f) {
                         // Strelica (DockHandle) je 28dp iznad dna ekrana, a traka 24dp.
-                        drawSwirlDock(p, size.height - 4.dp.toPx(), outline, sparks)
+                        drawSwirlDock(p, size.height - 4.dp.toPx(), outline)
                         return@drawBehind
                     }
                     // Balon: prvo se naduva u visinu (malo preko mere), pa se razvuce u sirinu.

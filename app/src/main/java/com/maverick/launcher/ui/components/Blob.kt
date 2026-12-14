@@ -128,6 +128,8 @@ fun DrawScope.drawGlass(
     baseFill: Color = Color.Transparent,
     /** false za plocice (zaobljeni pravougaonik): bez kruznih odsjaja. */
     round: Boolean = true,
+    /** Sivi sjaj uz ivicu pri fokusu (iskljucen za veliki mehur, gde bi zasivio ceo oblik). */
+    innerGlow: Boolean = true,
 ) {
     val r = max(rx, ry)
     if (baseFill.alpha > 0f) drawPath(path, baseFill)
@@ -141,7 +143,7 @@ fun DrawScope.drawGlass(
             radius = r * 1.5f,
         ),
     )
-    if (highlight > 0.01f) {
+    if (innerGlow && highlight > 0.01f) {
         drawPath(
             path,
             Brush.radialGradient(
