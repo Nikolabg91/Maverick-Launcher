@@ -80,7 +80,7 @@ private fun AppIcon(icon: ImageBitmap) {
     Image(icon, null, contentScale = ContentScale.Fit, modifier = Modifier.size(28.dp))
 }
 
-/** OPSTE: launcher (ADB, podrazumevani, sistemski, automatsko podesavanje, vracanje), Home dugme, optimizacija. */
+/** OPSTE: launcher (koraci rucno: ADB, podrazumevani, sistemski, servisi drugih launchera, vracanje), Home dugme, optimizacija. */
 @Composable
 fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: Boolean) {
     val s = LocalStrings.current
@@ -116,7 +116,13 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
                     }
                 }
             }
-            item { ActionRow(s.autoSetup, s.autoSetupDesc) { Choice(s.autoSetup, false, focusEnabled) { actions.autoSetup() } } }
+            item {
+                val others = sys.otherLauncherServices
+                ActionRow(s.otherServices, s.otherServicesDesc) {
+                    StatusText(others.isEmpty(), if (others.isEmpty()) s.otherServicesNone else others.joinToString(", "))
+                    if (others.isNotEmpty()) Choice(s.disable, false, focusEnabled) { actions.disableOtherLauncherServices() }
+                }
+            }
             item {
                 ActionRow(s.revert, s.revertDesc(sys.previousHomeLabel ?: s.revertUnknown)) {
                     Choice(s.revert, false, focusEnabled) { actions.revertLauncher() }

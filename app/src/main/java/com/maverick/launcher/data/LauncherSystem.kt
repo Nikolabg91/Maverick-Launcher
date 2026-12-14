@@ -21,6 +21,8 @@ data class SystemState(
     val previousHomeLabel: String? = null,
     /** null = nije provereno, true = radi, false = nije dostupan. */
     val adbAvailable: Boolean? = null,
+    /** Imena drugih launchera ciji je servis pristupacnosti ukljucen (oni ih vracaju na ekran). */
+    val otherLauncherServices: List<String> = emptyList(),
 )
 
 /** Stanje launchera u sistemu (podrazumevani, accessibility servis, drugi i sistemski launcheri). */
@@ -43,7 +45,15 @@ object LauncherSystem {
         stockLaunchers = stockLaunchers(context),
         previousHomeLabel = previousHome?.let { label(context, it) },
         adbAvailable = adbAvailable,
+        otherLauncherServices = otherLauncherServices(context).map { label(context, it) },
     )
+
+    /** Paketi drugih launchera koji imaju ukljucen servis pristupacnosti. */
+    fun otherLauncherServices(context: Context): List<String> {
+        val homes = launchers(context).map { it.packageName }.toSet()
+        return accessibilityServices(context).split(':').map { it.substringBefore('/') }
+            .filter { it.isNotBlank() && it in homes }.distinct()
+    }
 
     fun isDefault(context: Context): Boolean = defaultHome(context) == context.packageName
 

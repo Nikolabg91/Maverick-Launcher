@@ -60,7 +60,7 @@ Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`
 - Clock = `GlassClockText`: frosted glass digits (no outline); glyph outlines from `Paint.getTextPath` merged with `Path.op(UNION)` so no lines cross inside digits (not `getPathForRange`, that returns selection boxes). Not dot-matrix.
 - Dock long-press OK on an app → menu (App info / move left-right / choose icon / remove); D-pad Up closes an on-demand dock. Overlays live in `ui/components/Overlays.kt` (dock menu, icon picker, PIN pad, first-run prompt).
 - App lock: 4-digit PIN (Settings → Aplikacije); `LauncherViewModel.launchGuarded` wraps every launch.
-- First run asks "let Maverick set everything up" → `autoSetup` (snapshot, HOME role, disable stock launchers, drop other launchers' accessibility services); Opšte → "Vrati podešavanja na staro" reverts.
+- No automatic setup: each step is a manual button in Opšte → Launcher (ADB check, default launcher, disable stock launcher, turn off other launchers' accessibility services); "Vrati podešavanja na staro" reverts.
 - Lists under a section header use `Modifier.topFade` (alpha mask) instead of a hard cut.
 - Dock ("Traka") on every screen: open by Home pressed while launcher is already visible (Home from another app only returns home), D-pad down onto `DockHandle`, or MENU. Close with Back, Esc or Home. Options in Settings → Izgled, incl. buttons (Početna/Bioskop/Muzika/Podešavanja/Optimizacija/Sve aplikacije; default only Sve aplikacije).
 - Background: static dark gradient preset (`GradientPreset`) with soft white glows. No image backgrounds. No droplets around bubbles.

@@ -154,9 +154,6 @@ class ScreenshotTest {
     fun pinDialog() = shot(base.copy(screen = Screen.APPS, pinRequest = PinRequest(PinMode.UNLOCK)))
 
     @Test
-    fun setupPrompt() = shot(base.copy(showSetupPrompt = true))
-
-    @Test
     fun appPicker() = shot(base.copy(appPicker = com.maverick.launcher.ui.AppPickerRequest(com.maverick.launcher.ui.AppPickerKind.TV, true)))
 
     @Test

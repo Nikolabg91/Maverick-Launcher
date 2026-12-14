@@ -640,31 +640,16 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         settingsRepository.updateDevice { d -> d.copy(lockedApps = if (pkg in d.lockedApps) d.lockedApps - pkg else d.lockedApps + pkg) }
     }
 
-    // ---------- Prvo pokretanje: automatsko podesavanje ----------
-
-    fun dismissSetup() = settingsRepository.updateDevice { it.copy(setupPromptShown = true) }
-
-    /**
-     * Uradi sve da Maverick bude sistemski launcher: zapamti stanje (za "Vrati podesavanja na staro"),
-     * postavi Maverick za podrazumevani, iskljuci sistemske launchere i servise pristupacnosti drugih launchera.
-     */
-    fun autoSetup(okText: String) {
-        dismissSetup()
-        runSystem {
-            snapshotPreviousHome()
-            adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME ${app.packageName}")
-            val stock = LauncherSystem.stockLaunchers(app).filter { it.enabled }.map { it.packageName }
-            stock.forEach { adb.shell("pm disable-user --user 0 $it") }
-            settingsRepository.updateDevice { it.copy(disabledByUs = it.disabledByUs + stock) }
-            // Servisi pristupacnosti drugih launchera ih vracaju na ekran -> iskljuci samo njih.
-            val homes = LauncherSystem.launchers(app).map { it.packageName }.toSet()
-            val current = LauncherSystem.accessibilityServices(app)
-            val kept = current.split(':').filter { it.isNotBlank() && it.substringBefore('/') !in homes }.joinToString(":")
-            if (kept != current) {
-                adb.shell("settings put secure enabled_accessibility_services '$kept'")
-                if (kept.isEmpty()) adb.shell("settings put secure accessibility_enabled 0")
-            }
-            okText
+    /** Korak (rucno): iskljuci servise pristupacnosti drugih launchera, koji ih vracaju na ekran. */
+    fun disableOtherLauncherServices(okText: String) = runSystem {
+        snapshotPreviousHome()
+        val homes = LauncherSystem.launchers(app).map { it.packageName }.toSet()
+        val current = LauncherSystem.accessibilityServices(app)
+        val kept = current.split(':').filter { it.isNotBlank() && it.substringBefore('/') !in homes }.joinToString(":")
+        if (kept != current) {
+            adb.shell("settings put secure enabled_accessibility_services '$kept'")
+            if (kept.isEmpty()) adb.shell("settings put secure accessibility_enabled 0")
         }
+        okText
     }
 }

@@ -57,7 +57,6 @@ data class Strings(
     val gradientTitle: String, val gradientNames: List<String>,
     val dockSize: String, val animOff: String, val animInflate: String, val animSwirl: String, val sizeSmall: String, val sizeMedium: String, val sizeLarge: String,
     val remoteTitle: String, val remoteSteps: String, val remoteWaiting: String, val remoteNoAdb: String, val remoteNoNetwork: String, val remoteConnected: (String) -> String, val remoteButton: String,
-    val setupTitle: String, val setupDesc: String, val setupYes: String, val setupNo: String,
     val tv: String, val tvApp: String, val tvAppDesc: String, val musicApp: String, val musicAppDesc: String, val noMusicApps: String, val secMusic: String, val musicSources: String, val musicSourcesDesc: String,
     val chooseApp: String, val notChosen: String, val clear: String,
     val confirmDelete: String, val pinSection: String, val pinAppsDesc: String, val chooseApps: String, val doneSelecting: String,
@@ -67,7 +66,7 @@ data class Strings(
     val reorder: String, val dockOrder: String, val dockOrderDesc: String, val autoOptimize: String, val autoOptimizeDesc: String,
     val youtubeApp: String, val youtubeAppDesc: String, val opensIn: String, val autoSmartTube: String, val searching: String,
     val homeLayout: String, val layoutBubbles: String, val layoutSlider: String, val layoutBlob: String, val layoutDesc: String,
-    val autoSetup: String, val autoSetupDesc: String, val setupDone: String,
+    val otherServices: String, val otherServicesDesc: String, val otherServicesNone: String, val disable: String,
 ) {
     fun title(screen: Screen): String = when (screen) {
         Screen.HOME -> home
@@ -170,9 +169,6 @@ data class Strings(
             remoteNoNetwork = "TV nije povezan na mrežu",
             remoteConnected = { "Povezano: $it" },
             remoteButton = "Daljinski (QR)",
-            setupTitle = "Da Maverick sve podesi sam?",
-            setupDesc = "Maverick će prvo zapamtiti trenutna podešavanja (prethodni launcher i servise pristupačnosti), a zatim se postaviti kao sistemski launcher: postaje podrazumevani, isključuje Google TV početni ekran i servise drugih launchera koji bi ga vraćali. Sve se vraća jednim dugmetom u Podešavanja → Opšte. Ako TV pita „Dozvoliti otklanjanje grešaka?“ – izaberi „Uvek dozvoli“.",
-            setupYes = "Da, uradi sve", setupNo = "Ne, hvala",
             tv = "TV", tvApp = "Aplikacija za TV", tvAppDesc = "Mehur TV na početnom ekranu otvara ovu aplikaciju.",
             musicApp = "Aplikacija za muziku", musicAppDesc = "Otvara se iz mehura Muzika kada nema muzičkog sadržaja (feed-a).",
             noMusicApps = "Nije pronađena nijedna muzička aplikacija (Spotify, Deezer, YouTube Music…).", secMusic = "Muzika",
@@ -191,8 +187,7 @@ data class Strings(
             opensIn = "Otvara se u", autoSmartTube = "SmartTube (automatski)", searching = "Tražim…",
             homeLayout = "Početni ekran", layoutBubbles = "Mehurići", layoutSlider = "Klizna traka", layoutBlob = "Veliki mehur",
             layoutDesc = "Tema celog launchera: mehurići sa drhtanjem, klizna staklena traka, staklene pločice ili jedan veliki mehur koji se nadima na izboru.",
-            autoSetup = "Automatsko podešavanje", autoSetupDesc = "Zapamti trenutno stanje i postavi Maverick kao sistemski launcher.",
-            setupDone = "Maverick je postavljen kao sistemski launcher.",
+            otherServices = "Servisi drugih launchera", otherServicesDesc = "Pristupačnost drugih launchera ih vraća na ekran. Isključi ih ovde (pamti se za vraćanje).", otherServicesNone = "Nijedan nije uključen", disable = "Isključi",
         )
 
         val EN = Strings(
@@ -279,9 +274,6 @@ data class Strings(
             remoteNoNetwork = "TV is not connected to a network",
             remoteConnected = { "Connected: $it" },
             remoteButton = "Remote (QR)",
-            setupTitle = "Let Maverick set everything up?",
-            setupDesc = "Maverick first remembers the current setup (previous launcher and accessibility services), then makes itself the system launcher: it becomes the default, disables the Google TV home screen and other launchers' services that would bring them back. Everything can be restored with one button in Settings → General. If the TV asks “Allow debugging?” – choose “Always allow”.",
-            setupYes = "Yes, do it all", setupNo = "No, thanks",
             tv = "TV", tvApp = "TV app", tvAppDesc = "The TV bubble on the home screen opens this app.",
             musicApp = "Music app", musicAppDesc = "Opened from the Music bubble when there is no music feed.",
             noMusicApps = "No music app found (Spotify, Deezer, YouTube Music…).", secMusic = "Music",
@@ -300,8 +292,7 @@ data class Strings(
             opensIn = "Opens in", autoSmartTube = "SmartTube (automatic)", searching = "Searching…",
             homeLayout = "Home screen", layoutBubbles = "Bubbles", layoutSlider = "Slide bar", layoutBlob = "Big bubble",
             layoutDesc = "Theme of the whole launcher: wobbling bubbles, a sliding glass bar, glass tiles or one big bubble that swells at the selection.",
-            autoSetup = "Automatic setup", autoSetupDesc = "Remember the current state and make Maverick the system launcher.",
-            setupDone = "Maverick is now the system launcher.",
+            otherServices = "Other launchers' services", otherServicesDesc = "Other launchers' accessibility services bring them back on screen. Turn them off here (remembered for restore).", otherServicesNone = "None enabled", disable = "Turn off",
         )
     }
 }

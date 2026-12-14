@@ -30,7 +30,6 @@ NAMES = {
     "homeNoProfile": "13_pocetna_bez_profila_gradijent",
     "settingsProfile": "14_podesavanja_profili",
     "pinDialog": "15_pin",
-    "setupPrompt": "16_prvo_pokretanje",
     "appPicker": "19_izbor_tv_aplikacije",
     "settingsAppsLock": "20_aplikacije_zakljucavanje",
     "homeSlider": "21_pocetna_klizna_traka",

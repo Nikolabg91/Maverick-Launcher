@@ -252,27 +252,6 @@ fun AppPickerDialog(
     }
 }
 
-/** Prvo pokretanje: da li Maverick sve da podesi sam. */
-@Composable
-fun SetupPrompt(onYes: () -> Unit, onNo: () -> Unit) {
-    val s = LocalStrings.current
-    val first = remember { FocusRequester() }
-    Panel(onNo, first) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(620.dp)) {
-            Text(s.setupTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(14.dp))
-            Text(s.setupDesc, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GlassChip(selected = true, onClick = onYes, focusEnabled = true, tint = Accents.Settings, modifier = Modifier.focusRequester(first)) {
-                    Text(s.setupYes, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                MenuButton(null, s.setupNo, onClick = onNo)
-            }
-        }
-    }
-}
-
 /** Izbor aplikacija koje daju muzicki feed (vise njih), pa "Gotovo". */
 @Composable
 fun MusicSourcesDialog(

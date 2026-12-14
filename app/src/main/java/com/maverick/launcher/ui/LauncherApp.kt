@@ -38,7 +38,6 @@ import com.maverick.launcher.ui.components.DockHandle
 import com.maverick.launcher.ui.components.DockAppMenu
 import com.maverick.launcher.ui.components.IconPickerDialog
 import com.maverick.launcher.ui.components.PinDialog
-import com.maverick.launcher.ui.components.SetupPrompt
 import com.maverick.launcher.ui.components.AppPickerDialog
 import com.maverick.launcher.ui.components.LocalStatusBar
 import com.maverick.launcher.ui.components.LocalHeaderBackground
@@ -86,7 +85,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     var remoteQr by remember { mutableStateOf(state.showRemoteQr) }
     if (!state.dockVisible && reorderKey != null) reorderKey = null
     if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) androidx.activity.compose.BackHandler(enabled = reorderKey != null) { dockFocusKey = reorderKey; reorderKey = null }
-    val overlayOpen = remoteQr || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null || state.showSetupPrompt
+    val overlayOpen = remoteQr || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
     // Dok je dock otvoren na zahtev (ili je otvoren prozor), sadrzaj iza ne sme da dobije fokus.
     val contentFocus = !(mode == DockMode.ON_DEMAND && state.dockVisible && !inSettings) && !overlayOpen
 
@@ -236,7 +235,6 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
         }
         if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
         state.pinRequest?.let { PinDialog(it, actions.submitPin, actions.cancelPin) }
-        if (state.showSetupPrompt && state.pinRequest == null) SetupPrompt(onYes = actions.autoSetup, onNo = actions.dismissSetup)
     }
     }
 }
