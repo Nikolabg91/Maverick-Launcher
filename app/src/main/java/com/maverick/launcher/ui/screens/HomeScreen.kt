@@ -160,43 +160,70 @@ private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 1) Mehurici sa drhtanjem; pri prelazu fokusa izmedju njih se razvuce tanak most tecnosti koji pukne. */
+/** Geometrija jednog prelaza tecnosti (koordinate reda mehurica). */
+private class TearGeo(
+    val a: Int, val b: Int, val xa: Float, val dir: Float, val gap: Float,
+    val half: (Float) -> Float, val center: (Int) -> Offset, val cy: Float,
+)
+
+/**
+ * 1) Mehurici sa drhtanjem. Pri prelazu fokusa na susedni mehur tecnost potece iz starog:
+ * pipak dohvati novi, spoje se tankim mostom koji pukne, a novi mehur se odmah zatrese.
+ * Spoj se crta kao jedno telo (ivica mehura se na spoju ne vidi).
+ */
 @Composable
 private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
     val preview = com.maverick.launcher.ui.components.LocalAnimPreview.current.takeIf { LocalInspectionMode.current }
-    var from by remember { mutableStateOf(index) }
-    var to by remember { mutableStateOf(index) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var from by remember { androidx.compose.runtime.mutableIntStateOf(index) }
+    // -1 = fokus je dosao spolja (npr. sa podesavanja): tada nema prelaza preko drugih mehura.
+    var to by remember { androidx.compose.runtime.mutableIntStateOf(index) }
     val drop = remember { Animatable(1f) }
+    val scales = remember { FloatArray(items.size) { 1f } }
     val shapes = remember(items) { items.map { com.maverick.launcher.ui.components.BlobGeometry(it.seed) to OutlineBuilder(64) } }
+    val snapMs = (com.maverick.launcher.ui.components.TEAR_MS * com.maverick.launcher.ui.components.TEAR_SNAP).toLong()
     LaunchedEffect(index) {
         if (index == to) return@LaunchedEffect
-        from = to
+        val prev = to
         to = index
+        if (prev < 0 || kotlin.math.abs(index - prev) != 1) { drop.snapTo(1f); return@LaunchedEffect }
+        from = prev
         drop.snapTo(0f)
-        drop.animateTo(1f, tween(760, easing = androidx.compose.animation.core.LinearEasing))
+        drop.animateTo(1f, tween(com.maverick.launcher.ui.components.TEAR_MS, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    fun tear(): TearGeo? {
+        val p = preview ?: drop.value
+        val a = if (preview != null) 0 else from
+        val b = if (preview != null) 1 else to
+        if (a == b || a < 0 || b < 0 || p <= 0f || p >= 1f) return null
+        with(density) {
+            val step = (220 + 64).dp.toPx()
+            val half = 110.dp.toPx()
+            val rim = half * 0.92f
+            val center = { i: Int -> Offset(half + step * i, half) }
+            val dir = if (b > a) 1f else -1f
+            val pi = Math.PI.toFloat()
+            fun rimAt(i: Int, phi: Float) = rim * scales[i] * (1f + shapes[i].first.offset(phi + pi / 2f, 0f, 0f))
+            val xa = center(a).x + dir * rimAt(a, if (dir > 0) 0f else pi)
+            val xb = center(b).x - dir * rimAt(b, if (dir > 0) pi else 0f)
+            val gap = (xb - xa) * dir
+            val prof = com.maverick.launcher.ui.components.tearProfile(p, gap, density.density, rim * 1.03f) ?: return null
+            return TearGeo(a, b, xa, dir, gap, prof, center, half)
+        }
     }
     Row(
         modifier = Modifier
             .padding(bottom = 64.dp)
+            .onFocusChanged { if (!it.hasFocus) to = -1 }
             .drawBehind {
-                val p = preview ?: drop.value
-                val a = if (preview != null) 0 else from
-                val b = if (preview != null) 1 else to
-                if (a == b || p <= 0f || p >= 1f) return@drawBehind
-                val step = (220 + 64).dp.toPx()
+                val t = tear() ?: return@drawBehind
+                val path = com.maverick.launcher.ui.components.tearPath(t.half, t.gap, density.density) { s, y -> Offset(t.xa + t.dir * s, t.cy + y) }
                 val rim = 110.dp.toPx() * 0.92f
-                val cy = size.height / 2f
-                fun c(i: Int) = Offset(110.dp.toPx() + step * i, cy)
-                // Ivice mehura u pravcu suseda (mehur koji gubi fokus je normalan, novi uvecan 1.06).
-                fun rimAt(i: Int, scale: Float, phi: Float) = rim * scale * (1f + shapes[i].first.offset(phi + Math.PI.toFloat() / 2f, 0f, 0f))
-                fun shape(i: Int, scale: Float) = Path().apply {
-                    addPath(shapes[i].second.stadium(c(i).x, c(i).y, rim * scale, rim * scale) { th -> shapes[i].first.offset(th, 0f, 0f) })
+                fun shape(i: Int) = Path().apply {
+                    val c = t.center(i)
+                    addPath(shapes[i].second.stadium(c.x, c.y, rim * scales[i], rim * scales[i]) { th -> shapes[i].first.offset(th, 0f, 0f) })
                 }
-                val toRight = b > a
-                val pi = Math.PI.toFloat()
-                val xa = c(a).x + (if (toRight) 1f else -1f) * rimAt(a, 1f, if (toRight) 0f else pi)
-                val xb = c(b).x - (if (toRight) 1f else -1f) * rimAt(b, 1.06f, if (toRight) pi else 0f)
-                drawLiquidTear(p, xa, shape(a, 1f), xb, shape(b, 1.06f), cy)
+                drawLiquidTear(path, shape(t.a), shape(t.b), t.xa, t.xa + t.dir * t.gap)
             },
         horizontalArrangement = Arrangement.spacedBy(64.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -208,8 +235,23 @@ private fun Bubbles(items: List<HomeItem>, requesters: List<FocusRequester>, ind
                 seed = item.seed,
                 focusEnabled = focusEnabled,
                 previewHighlight = focusEnabled && i == index,
-                onFocused = { onFocused(i) },
-                wobbleDelayMs = (760 * com.maverick.launcher.ui.components.TEAR_SNAP).toLong(),
+                onFocused = {
+                    if (to < 0) to = i
+                    onFocused(i)
+                },
+                // Drhtanje krece cim most pukne (ili odmah kad fokus dodje spolja).
+                wobbleDelayMs = if (to >= 0 && kotlin.math.abs(i - to) == 1) snapMs else 110,
+                onScale = { scales[i] = it },
+                rimCut = {
+                    tear()?.takeIf { i == it.a || i == it.b }?.let { t ->
+                        val c = t.center(i)
+                        val sc = scales[i]
+                        val h = with(density) { 110.dp.toPx() }
+                        com.maverick.launcher.ui.components.tearPath(t.half, t.gap, density.density) { s, y ->
+                            Offset(h + (t.xa + t.dir * s - c.x) / sc, h + y / sc)
+                        }
+                    }
+                },
                 modifier = Modifier
                     .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
                     .size(220.dp)
@@ -453,7 +495,7 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
                         ),
                     )
                     drawOval(
-                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * glow), Color.Transparent), startY = cy - R * 0.86f, endY = cy - R * 0.35f),
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f * glow), Color.Transparent), startY = cy - R * 0.86f, endY = cy - R * 0.35f),
                         topLeft = Offset(c - R * 0.55f, cy - R * 0.86f),
                         size = Size(R * 1.1f, R * 0.5f),
                     )

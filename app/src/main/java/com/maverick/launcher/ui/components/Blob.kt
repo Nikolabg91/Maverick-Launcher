@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -130,6 +131,8 @@ fun DrawScope.drawGlass(
     round: Boolean = true,
     /** Sivi sjaj uz ivicu pri fokusu (iskljucen za veliki mehur, gde bi zasivio ceo oblik). */
     innerGlow: Boolean = true,
+    /** Deo ivice koji se ne crta (spoj sa tecnoscu izmedju mehurica). */
+    strokeCut: Path? = null,
 ) {
     val r = max(rx, ry)
     if (baseFill.alpha > 0f) drawPath(path, baseFill)
@@ -155,6 +158,22 @@ fun DrawScope.drawGlass(
         )
     }
     // ivica
+    if (strokeCut != null) {
+        clipPath(strokeCut, androidx.compose.ui.graphics.ClipOp.Difference) { rim(path, cx, cy, rx, ry, highlight) }
+    } else rim(path, cx, cy, rx, ry, highlight)
+    // gornji levi odsjaj (samo za okrugle oblike; na siroj piluli izgleda kao crta)
+    if (round && rx / ry < 1.3f) drawOval(
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
+            startY = cy - 0.82f * ry,
+            endY = cy - 0.56f * ry,
+        ),
+        topLeft = Offset(cx - 0.62f * rx, cy - 0.82f * ry),
+        size = Size(0.44f * rx, 0.24f * ry),
+    )
+}
+
+private fun DrawScope.rim(path: Path, cx: Float, cy: Float, rx: Float, ry: Float, highlight: Float) {
     drawPath(
         path,
         Brush.linearGradient(
@@ -165,15 +184,5 @@ fun DrawScope.drawGlass(
             end = Offset(cx + rx, cy + ry),
         ),
         style = Stroke(width = 1.5f * density),
-    )
-    // gornji levi odsjaj (samo za okrugle oblike; na siroj piluli izgleda kao crta)
-    if (round && rx / ry < 1.3f) drawOval(
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
-            startY = cy - 0.82f * ry,
-            endY = cy - 0.56f * ry,
-        ),
-        topLeft = Offset(cx - 0.62f * rx, cy - 0.82f * ry),
-        size = Size(0.44f * rx, 0.24f * ry),
     )
 }
