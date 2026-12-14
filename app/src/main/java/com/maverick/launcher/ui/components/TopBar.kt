@@ -206,7 +206,7 @@ fun HomeTopBar(
     modifier: Modifier = Modifier,
     profileName: String? = null,
     battery: BatteryStatus = BatteryStatus(),
-    /** Dugme Podesavanja – uvek skroz desno. */
+    /** QR + Podesavanja – izmedju ikona stanja i sata (sat je skroz desno). */
     trailing: @Composable () -> Unit = {},
 ) {
     val now = rememberNow()
@@ -230,9 +230,11 @@ fun HomeTopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        LiveClock()
         StatusIcons(network, bluetooth, profileName, battery)
         trailing()
+        // Sat skroz desno, levo od njega Podesavanja pa QR.
+        if (show.clock) Spacer(Modifier.width(18.dp))
+        LiveClock()
     }
 }
 

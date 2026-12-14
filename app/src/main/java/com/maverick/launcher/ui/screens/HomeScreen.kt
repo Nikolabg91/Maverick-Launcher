@@ -149,7 +149,7 @@ fun HomeScreen(
     }
 }
 
-/** QR dugme (levo od podesavanja): povezivanje telefona kao daljinskog. */
+/** QR dugme (levo od podesavanja, sat je skroz desno): povezivanje telefona kao daljinskog. */
 @Composable
 private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
     Spacer(Modifier.width(10.dp))
@@ -166,7 +166,7 @@ private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Podesavanja u gornjoj traci (uvek skroz desno), mali stakleni krug sa zupcanikom. */
+/** Podesavanja u gornjoj traci (levo od sata), mali stakleni krug sa zupcanikom. */
 @Composable
 private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
     Spacer(Modifier.width(10.dp))
