@@ -69,7 +69,12 @@ class RemoteClient(context: Context) {
         connect()
     }
 
+    /** true kad je korisnik sam prekinuo vezu (tada se po povratku u aplikaciju ne povezuje sam). */
+    @Volatile var userOffline = false
+        private set
+
     fun connect() {
+        userOffline = false
         val tv = _tv.value ?: return
         val old = job
         job = scope.launch {
@@ -78,21 +83,31 @@ class RemoteClient(context: Context) {
                 _link.value = Link.CONNECTING
                 try {
                     session(tv)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // Prekid (zakljucan telefon / izlazak): ne diraj stanje, ono je vec IDLE.
+                    throw e
                 } catch (_: Exception) {
                 }
-                runCatching { socket?.close() }
                 if (_link.value == Link.DENIED) break
                 _link.value = Link.CONNECTING
-                delay(1200)
+                delay(800)
             }
         }
     }
 
-    fun disconnect() {
-        job?.cancel()
+    /** Privremeno bez veze (aplikacija u pozadini / zakljucan telefon). */
+    fun pause() {
+        val j = job
         job = null
+        j?.cancel()
         runCatching { socket?.close() }
         _link.value = Link.IDLE
+    }
+
+    /** Korisnik je izabrao "Prekini vezu". */
+    fun disconnect() {
+        pause()
+        userOffline = true
     }
 
     fun forget() {
@@ -108,6 +123,14 @@ class RemoteClient(context: Context) {
     private suspend fun session(tv: Tv) = coroutineScope {
         val s = Socket()
         socket = s
+        try {
+            sessionOn(s, tv)
+        } finally {
+            runCatching { s.close() }
+        }
+    }
+
+    private suspend fun sessionOn(s: Socket, tv: Tv) = coroutineScope {
         s.tcpNoDelay = true
         runInterruptible { s.connect(InetSocketAddress(tv.host, tv.port), 3000) }
         val out = OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8)

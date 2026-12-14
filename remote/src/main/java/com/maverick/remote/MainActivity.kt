@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                                 tv = current, link = link, volume = volume, send = client::send,
                                 onSearch = { page = Page.KEYBOARD },
                                 onDisconnect = { client.disconnect(); page = Page.OFFLINE },
-                                onRescan = { client.disconnect(); page = Page.SCAN },
+                                onRescan = { client.pause(); page = Page.SCAN },
                             )
                         }
                     }
@@ -102,16 +102,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (client.tv.value != null && client.link.value == Link.IDLE && !offline) client.connect()
+        // Posle otkljucavanja / povratka u aplikaciju odmah ponovo poveži (osim ako je korisnik sam prekinuo).
+        if (client.tv.value != null && !client.userOffline) client.connect()
     }
 
     override fun onStop() {
         super.onStop()
         // U pozadini nema veze (stedi bateriju); po povratku se odmah ponovo poveze.
-        if (!isChangingConfigurations) { offline = client.link.value == Link.IDLE; client.disconnect() }
+        if (!isChangingConfigurations) client.pause()
     }
-
-    private var offline = false
 }
 
 @androidx.compose.runtime.Composable

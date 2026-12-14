@@ -194,7 +194,7 @@ object RemoteServer {
             val pub = File(dir, "adbkey.pub")
             if (!priv.exists() || !pub.exists()) { dir.mkdirs(); AdbKeyPair.generate(priv, pub) }
             val key = AdbKeyPair.read(priv, pub)
-            val d = Dadb.create("127.0.0.1", 5555, key, 4_000, 30_000)
+            val d = Dadb.create("127.0.0.1", 5555, key, 4_000, 0)
             val apk = app.applicationInfo.sourceDir
             val stream = d.openShell("CLASSPATH=$apk exec app_process /system/bin com.maverick.launcher.remote.Injector")
             injectorDadb = d
