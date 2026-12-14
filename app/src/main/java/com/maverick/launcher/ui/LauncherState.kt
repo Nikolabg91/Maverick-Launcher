@@ -66,6 +66,8 @@ data class LauncherUiState(
     val pinRequest: PinRequest? = null,
     val iconPicker: IconPicker? = null,
     val showSetupPrompt: Boolean = false,
+    /** Samo za screenshot: otvoren QR prozor za daljinski. */
+    val showRemoteQr: Boolean = false,
     val appPicker: AppPickerRequest? = null,
     val searching: Boolean = false,
     val musicSourcePicker: MusicSourcePicker? = null,

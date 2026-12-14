@@ -83,9 +83,10 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     var menuApp by remember { mutableStateOf<String?>(null) }
     var dockFocusKey by remember { mutableStateOf<String?>(null) }
     var reorderKey by remember { mutableStateOf<String?>(null) }
+    var remoteQr by remember { mutableStateOf(state.showRemoteQr) }
     if (!state.dockVisible && reorderKey != null) reorderKey = null
     if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) androidx.activity.compose.BackHandler(enabled = reorderKey != null) { dockFocusKey = reorderKey; reorderKey = null }
-    val overlayOpen = menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null || state.showSetupPrompt
+    val overlayOpen = remoteQr || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null || state.showSetupPrompt
     // Dok je dock otvoren na zahtev (ili je otvoren prozor), sadrzaj iza ne sme da dobije fokus.
     val contentFocus = !(mode == DockMode.ON_DEMAND && state.dockVisible && !inSettings) && !overlayOpen
 
@@ -149,6 +150,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                                 focusedIndex = homeFocus,
                                 onFocusedIndex = { homeFocus = it },
                                 dockOpen = dockShown,
+                                onRemote = { remoteQr = true },
                             )
                             Screen.MEDIA -> MediaScreen(state, actions, contentFocus)
                             Screen.SEARCH -> SearchScreen(state, actions, contentFocus)
@@ -232,6 +234,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                 onDismiss = actions.closeMusicSources,
             )
         }
+        if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
         state.pinRequest?.let { PinDialog(it, actions.submitPin, actions.cancelPin) }
         if (state.showSetupPrompt && state.pinRequest == null) SetupPrompt(onYes = actions.autoSetup, onNo = actions.dismissSetup)
     }

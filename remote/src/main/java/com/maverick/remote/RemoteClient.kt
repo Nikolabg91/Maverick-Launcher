@@ -1,0 +1,157 @@
+package com.maverick.remote
+
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.URLEncoder
+
+/** TV sa kojim je telefon uparen (iz QR koda). */
+data class Tv(val host: String, val port: Int, val token: String, val name: String, val wifi: String?) {
+    companion object {
+        /** `maverick://connect?h=..&p=..&k=..&n=..&w=..` */
+        fun parse(text: String): Tv? = runCatching {
+            val u = Uri.parse(text)
+            if (u.scheme != "maverick") return null
+            Tv(
+                host = u.getQueryParameter("h") ?: return null,
+                port = u.getQueryParameter("p")?.toInt() ?: 8642,
+                token = u.getQueryParameter("k") ?: return null,
+                name = u.getQueryParameter("n") ?: "TV",
+                wifi = u.getQueryParameter("w")?.takeIf { it.isNotBlank() },
+            )
+        }.getOrNull()
+    }
+}
+
+enum class Link { IDLE, CONNECTING, CONNECTED, DENIED }
+
+/**
+ * Veza sa launcherom na TV-u: jedan TCP socket (bez Nagle kasnjenja), komande se salju
+ * redom iz reda cekanja. Ako veza pukne, sama se ponovo uspostavlja.
+ */
+class RemoteClient(context: Context) {
+    private val prefs = context.getSharedPreferences("tv", Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val outbox = Channel<String>(Channel.UNLIMITED)
+    private var job: Job? = null
+    @Volatile private var socket: Socket? = null
+
+    private val _link = MutableStateFlow(Link.IDLE)
+    val link: StateFlow<Link> = _link.asStateFlow()
+    private val _tv = MutableStateFlow(load())
+    val tv: StateFlow<Tv?> = _tv.asStateFlow()
+    /** Jacina 0..1 kako je TV javio pri povezivanju. */
+    private val _volume = MutableStateFlow(0.5f)
+    val volume: StateFlow<Float> = _volume.asStateFlow()
+
+    fun pair(tv: Tv) {
+        save(tv)
+        _tv.value = tv
+        connect()
+    }
+
+    fun connect() {
+        val tv = _tv.value ?: return
+        val old = job
+        job = scope.launch {
+            old?.cancelAndJoin()
+            while (isActive) {
+                _link.value = Link.CONNECTING
+                try {
+                    session(tv)
+                } catch (_: Exception) {
+                }
+                runCatching { socket?.close() }
+                if (_link.value == Link.DENIED) break
+                _link.value = Link.CONNECTING
+                delay(1200)
+            }
+        }
+    }
+
+    fun disconnect() {
+        job?.cancel()
+        job = null
+        runCatching { socket?.close() }
+        _link.value = Link.IDLE
+    }
+
+    fun forget() {
+        disconnect()
+        prefs.edit().clear().apply()
+        _tv.value = null
+    }
+
+    fun send(line: String) {
+        if (_link.value == Link.CONNECTED) outbox.trySend(line)
+    }
+
+    private suspend fun session(tv: Tv) = coroutineScope {
+        val s = Socket()
+        socket = s
+        s.tcpNoDelay = true
+        runInterruptible { s.connect(InetSocketAddress(tv.host, tv.port), 3000) }
+        val out = OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8)
+        val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
+        out.write("HELLO ${tv.token} ${URLEncoder.encode(Build.MODEL, "UTF-8")}\n")
+        out.flush()
+        val hello = runInterruptible { reader.readLine() } ?: return@coroutineScope
+        if (hello == "DENIED") { _link.value = Link.DENIED; return@coroutineScope }
+        if (!hello.startsWith("OK ")) return@coroutineScope
+        val parts = hello.removePrefix("OK ").split('|')
+        val name = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: tv.name
+        val wifi = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: tv.wifi
+        if (name != tv.name || wifi != tv.wifi) tv.copy(name = name, wifi = wifi).also { _tv.value = it; save(it) }
+        val vol = parts.getOrNull(2)?.toFloatOrNull()
+        val max = parts.getOrNull(3)?.toFloatOrNull()
+        if (vol != null && max != null && max > 0f) _volume.value = (vol / max).coerceIn(0f, 1f)
+        // Stare komande (iz vremena bez veze) se ne salju.
+        while (outbox.tryReceive().isSuccess) Unit
+        _link.value = Link.CONNECTED
+        val readerJob = launch {
+            runInterruptible { while (reader.readLine() != null) Unit }
+            throw java.io.IOException("closed")
+        }
+        val pinger = launch {
+            while (isActive) { delay(4000); outbox.trySend("P") }
+        }
+        try {
+            for (line in outbox) {
+                out.write(line)
+                out.write("\n")
+                out.flush()
+            }
+        } finally {
+            readerJob.cancel(); pinger.cancel()
+        }
+    }
+
+    private fun save(tv: Tv) = prefs.edit()
+        .putString("h", tv.host).putInt("p", tv.port).putString("k", tv.token)
+        .putString("n", tv.name).putString("w", tv.wifi).apply()
+
+    private fun load(): Tv? {
+        val h = prefs.getString("h", null) ?: return null
+        val k = prefs.getString("k", null) ?: return null
+        return Tv(h, prefs.getInt("p", 8642), k, prefs.getString("n", null) ?: "TV", prefs.getString("w", null))
+    }
+}

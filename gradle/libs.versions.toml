@@ -10,6 +10,8 @@ paparazzi = "1.3.5"
 junit = "4.13.2"
 coil = "2.7.0"
 dadb = "1.2.10"
+zxing = "3.5.3"
+camerax = "1.4.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -24,6 +26,10 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 dadb = { group = "dev.mobile", name = "dadb", version.ref = "dadb" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 androidx-compose-material-icons = { group = "androidx.compose.material", name = "material-icons-extended" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tvMaterial" }
 

@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.coil.compose)
     implementation(libs.dadb)
+    implementation(libs.zxing.core)
     implementation(libs.androidx.tv.material)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

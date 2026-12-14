@@ -184,6 +184,9 @@ class ScreenshotTest {
     fun dockSwirl() = shot(base.copy(dockVisible = true, settings = LauncherSettings(dock = com.maverick.launcher.data.DockSettings(animation = com.maverick.launcher.data.DockAnimation.SWIRL))), preview = 0.4f)
 
     @Test
+    fun remoteQr() = shot(base.copy(showRemoteQr = true))
+
+    @Test
     fun bubblesDroplet() = shot(base, preview = 0.42f)
 
     @Test

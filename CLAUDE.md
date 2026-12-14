@@ -38,6 +38,12 @@ Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`
 - `ui/screens/` — Home, Media ("BIOSKOP"), Search, Music, Apps; `settings/` — hub + Opšte, Profil, Izgled (traka/pozadina/ikone), Aplikacije (feed/pretraga/Stremio), Jezik
 - Design mockups: `../Slike (mockup)/`. Don't copy the "Nothing OS" branding from them.
 
+## Phone remote (module `:remote`, app "Maverick daljinski", `com.maverick.remote`)
+- Build: `./gradlew :remote:assembleRelease --no-daemon` → `remote/build/outputs/apk/release/remote-release.apk`; copy to `../Android Daljinski/Maverick-Daljinski.apk`. Previews: `./gradlew :remote:recordPaparazziDebug`.
+- Design source: `../Android Daljinski/Daljinski Mobilni.jpeg`. Glass UI drawn at 380x780 dp and scaled to the screen. Screens: QR scan (CameraX + zxing) → remote → SEARCH slides the remote up into a keyboard; ⋮ = rescan / disconnect. Header = TV's Wi-Fi name + TV name.
+- TV side: QR bubble left of the settings gear on Home → `RemoteQrDialog` (Overlays.kt). `remote/RemoteServer.kt` (started in `MaverickApp`) listens on TCP 8642; QR = `maverick://connect?h=ip&p=port&k=token&n=tv&w=wifi`. Protocol lines: `HELLO token name` → `OK tv|wifi|vol|max`; `D/R/U/K keycode`, `T text`, `V 0..1000`, `P`.
+- Keys are injected by `remote/Injector.java`, run as shell via local ADB (`CLASSPATH=<apk> app_process … Injector`, scrcpy-style `injectInputEvent`, kept by proguard). Needs the TV's "allow debugging" for the launcher key (same as LocalAdb). Volume: `AudioManager` or VOLUME± keys when volume is fixed (HDMI-CEC).
+
 ## Behaviour spec
 - Bubbles static & nicely shaped; on focus shake ~1 s, return, keep a discreet glow.
 - Home top bar: weather + date left; clock, WiFi, BT, user (profile name) right. Bioskop: no WiFi/user — search instead.

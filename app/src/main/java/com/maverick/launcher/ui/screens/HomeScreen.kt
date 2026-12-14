@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,8 @@ fun HomeScreen(
     onFocusedIndex: (Int) -> Unit,
     /** Traka je otvorena: meni se podigne i malo smanji da ga traka ne prekriva. */
     dockOpen: Boolean = false,
+    /** QR za daljinski na telefonu. */
+    onRemote: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val tvLabel = state.settings.tvApp?.let { p -> state.apps.find { it.packageName == p }?.label }
@@ -115,7 +118,10 @@ fun HomeScreen(
         HomeTopBar(
             weather = state.weather, network = state.network, bluetooth = state.bluetooth,
             profileName = state.activeProfile?.name, battery = state.battery,
-            trailing = { SettingsButton(focusEnabled) { actions.openScreen(Screen.SETTINGS) } },
+            trailing = {
+                RemoteButton(focusEnabled, onRemote)
+                SettingsButton(focusEnabled) { actions.openScreen(Screen.SETTINGS) }
+            },
         )
         // Koliko se meni podigne/smanji zavisi od izgleda (klizna traka i veliki mehur su visi).
         val (liftTo, scaleTo) = when (state.settings.homeLayout) {
@@ -140,6 +146,23 @@ fun HomeScreen(
                 HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onFocusedIndex)
             }
         }
+    }
+}
+
+/** QR dugme (levo od podesavanja): povezivanje telefona kao daljinskog. */
+@Composable
+private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
+    Spacer(Modifier.width(10.dp))
+    GlassBubble(
+        onClick = onClick,
+        tint = Accents.Neutral,
+        seed = 41,
+        focusEnabled = focusEnabled,
+        focusedScale = 1.15f,
+        wobble = 0.6f,
+        modifier = Modifier.size(48.dp),
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Filled.QrCode2, contentDescription = LocalStrings.current.remoteButton, tint = Color.White, modifier = Modifier.size(24.dp))
     }
 }
 

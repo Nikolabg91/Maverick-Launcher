@@ -40,6 +40,7 @@ NAMES = {
     "bubblesDroplet": "23_mehurici_kapljica",
     "homeBigBubble": "27_pocetna_veliki_mehur",
     "musicSources": "28_muzika_izbor_aplikacija",
+    "remoteQr": "29_daljinski_qr",
 }
 
 tiles = defaultdict(dict)

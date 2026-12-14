@@ -8,6 +8,12 @@ import coil.memory.MemoryCache
 
 /** Jedan stedljivi ImageLoader: mali memorijski kes, RGB_565 slike, kes na disku (instant posteri). */
 class MaverickApp : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        // Server za daljinski na telefonu (aplikacija "Maverick daljinski", ista Wi-Fi mreza).
+        com.maverick.launcher.remote.RemoteServer.start(this)
+    }
+
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.10).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(150L * 1024 * 1024).build() }

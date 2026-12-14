@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -316,6 +317,74 @@ fun MusicSourcesDialog(
             Spacer(Modifier.height(14.dp))
             GlassChip(selected = true, onClick = onDone, focusEnabled = true, tint = Accents.Settings, modifier = if (apps.isEmpty()) Modifier.focusRequester(first) else Modifier) {
                 Text(s.done, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * QR za aplikaciju "Maverick daljinski" na telefonu: telefon (ista Wi-Fi mreza) skenira kod
+ * i postaje daljinski. Prikazuje i koji telefoni su povezani.
+ */
+@Composable
+fun RemoteQrDialog(onDismiss: () -> Unit) {
+    val s = LocalStrings.current
+    val first = remember { FocusRequester() }
+    val inspection = androidx.compose.ui.platform.LocalInspectionMode.current
+    val remote by if (inspection) remember { androidx.compose.runtime.mutableStateOf(com.maverick.launcher.remote.RemoteState(running = true, host = "10.0.0.20")) }
+    else com.maverick.launcher.remote.RemoteServer.state.collectAsState()
+    if (!inspection) LaunchedEffect(Unit) { com.maverick.launcher.remote.RemoteServer.refresh() }
+    val payload = if (inspection) "maverick://connect?h=10.0.0.20&p=8642&k=preview&n=TV" else com.maverick.launcher.remote.RemoteServer.payload(remote)
+    val matrix = remember(payload) {
+        payload?.let {
+            runCatching {
+                com.google.zxing.qrcode.QRCodeWriter().encode(
+                    it, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+                    mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M),
+                )
+            }.getOrNull()
+        }
+    }
+    Panel(onDismiss, first) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.width(680.dp)) {
+            Box(
+                Modifier
+                    .size(250.dp)
+                    .background(Color.White, RoundedCornerShape(22.dp))
+                    .padding(18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (matrix != null) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val n = matrix.width
+                        val cell = size.minDimension / n
+                        for (y in 0 until n) for (x in 0 until n) if (matrix.get(x, y)) {
+                            drawRoundRect(
+                                Color(0xFF101114),
+                                topLeft = androidx.compose.ui.geometry.Offset(x * cell, y * cell),
+                                size = androidx.compose.ui.geometry.Size(cell + 0.6f, cell + 0.6f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.18f),
+                            )
+                        }
+                    }
+                } else {
+                    Text(s.remoteNoNetwork, color = Color(0xFF101114), fontSize = 14.sp, textAlign = TextAlign.Center)
+                }
+            }
+            Spacer(Modifier.width(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(s.remoteTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text(s.remoteSteps, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 21.sp)
+                Spacer(Modifier.height(14.dp))
+                val status = when {
+                    remote.phones.isNotEmpty() -> s.remoteConnected(remote.phones.joinToString(", "))
+                    remote.injectorReady == false -> s.remoteNoAdb
+                    else -> s.remoteWaiting
+                }
+                Text(status, color = Color.White.copy(alpha = if (remote.phones.isNotEmpty()) 0.95f else 0.55f), fontSize = 13.sp, lineHeight = 19.sp)
+                Spacer(Modifier.height(18.dp))
+                MenuButton(null, s.close, modifier = Modifier.focusRequester(first), onClick = onDismiss)
             }
         }
     }
