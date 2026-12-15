@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.4.0 – 2026-12-15
+
+Automatic updates for the launcher and the phone remote, sound settings, and a launcher that keeps its place after a reboot.
+
+### Downloads
+- `Maverick-Launcher-v0.4.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- `Maverick-Daljinski-v0.4.0.apk` – phone remote (Android phone, 8.0+)
+
+From this version on, both apps offer new versions by themselves; install this one manually once.
+
+### Launcher
+- **Updates**:
+  - Maverick checks [`releases/latest.json`](latest.json) in this repository (at most every 6 hours, or *Settings → General → Update → Check*).
+  - A new version shows a dialog on the home screen: *Update* or *Later*.
+  - The update downloads and installs by itself through the TV's local ADB, and the launcher restarts. Without ADB, Android's installer asks for confirmation.
+- **Sound** (*Settings → General → Sound*):
+  - volume;
+  - sound output: System (unchanged), Automatic (HDMI if a TV is connected, else analog) or a fixed device (HDMI 0/1/2, analog, USB);
+  - mixer at maximum (unmutes Master / PCM / HDMI-S/PDIF);
+  - test tone.
+  The output is set again about 20 s after every start, so a separate audio app is no longer needed on Android-x86 boxes.
+- **Phone remote QR opens by itself** about 10 s after start when no phone is connected, and closes when one connects.
+- **Other launchers can't take Home back**: while Maverick is the default, accessibility services of other launchers are switched off again whenever they reappear (also after a reboot), and those launchers lose the permission they used to turn them back on. *Revert* gives it back.
+- Flutter apps no longer crash at start on older Intel GPUs (Broadwell/Haswell): Maverick opens them with Impeller turned off.
+- Google TV based ROMs: Google's launcher is never turned off any more (that caused a black screen at boot).
+- Fixed: a crash at start caused by the size of the translation table.
+
+### Phone remote "Maverick daljinski"
+- **Updates from inside the app**: when a newer version exists, a bar at the top offers *Update*; Android asks you to confirm the install (the first time it also asks to allow installs from Maverick daljinski). ✕ hides that version.
+- Can be the phone's **home app** (a phone used only as a remote): it starts right after the phone boots, Back on the main screen does nothing and the navigation bar is hidden.
+
 ## v0.3.0 – 2026-12-15
 
 New phone-remote layout with a touchpad, music search with radio, more YouTube content in Bioskop, and 10 fun interface languages.

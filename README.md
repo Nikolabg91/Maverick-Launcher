@@ -29,11 +29,16 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
   - section bubbles (TV / Bioskop / Muzika and their tabs), a **touchpad D-pad** (swipe to move, tap = OK, hold = long OK), Back, Home, play/pause and a volume line, with haptics and jelly wobble;
   - header shows the TV name and an Optimize button; reconnects by itself after the phone is unlocked;
   - **Search** with *Bioskop | Tube | Muzika* scopes: the query appears live on the TV and the results are listed on the phone too (tap one to play it). Music search also finds internet radio stations, which play inside the launcher.
+  - the QR code opens on the TV by itself after start when no phone is connected;
+  - can be set as the phone's home app (a phone used only as a remote).
+- **Updates** – the launcher and the phone remote check this repository ([`releases/latest.json`](releases/latest.json)) and offer a new version; the launcher installs itself and restarts, the remote hands the APK to Android's installer.
+- **Sound** in *Settings → General → Sound*: volume, sound output (automatic HDMI/analog or a fixed device), mixer at maximum and a test tone; the output is set again at every start (Android-x86 boxes, no separate audio app needed).
 - **12 interface languages**: Serbian, English and 10 fun ones (Pirate, Yoda, Klingon, Medieval, Robot, Caveman, Swedish Chef, Leetspeak, Valley Girl, Shakespeare).
 - **Profiles** with their own settings, plus a **4-digit PIN app lock**.
 - **Step-by-step setup**, every step is a separate button in *Settings → General → Launcher* (nothing runs automatically):
   - check ADB access, make Maverick the default launcher, turn the stock launcher off/on, turn off other launchers' accessibility services;
-  - the previous state is remembered and everything can be reverted with one button.
+  - the previous state is remembered and everything can be reverted with one button;
+  - while Maverick is the default, other launchers can't take Home back (their accessibility services stay off, also after a reboot).
 - **Gentle auto-optimization** – when memory is low it clears only cached background processes, at most every 30 minutes; no apps are force-stopped.
 - Free data sources only, no API keys: Cinemeta, TVmaze, Wikidata, radio-browser.info, YouTube's public web data and the Android TV provider.
 
@@ -67,17 +72,17 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 
 ## Install
 
-1. Download [`Maverick-Launcher-v0.3.0.apk`](releases/Maverick-Launcher-v0.3.0.apk) from the [`releases/`](releases) folder (open it and press *Download raw file*), or build it yourself (see below). What's new: [`releases/CHANGELOG.md`](releases/CHANGELOG.md).
+1. Download [`Maverick-Launcher-v0.4.0.apk`](releases/Maverick-Launcher-v0.4.0.apk) from the [`releases/`](releases) folder (open it and press *Download raw file*), or build it yourself (see below). What's new: [`releases/CHANGELOG.md`](releases/CHANGELOG.md).
 2. Install it on the TV:
    ```bash
    adb connect <tv-ip>:5555
-   adb install -r Maverick-Launcher-v0.3.0.apk
+   adb install -r Maverick-Launcher-v0.4.0.apk
    ```
 3. Press Home and pick **Maverick**, or go through the steps in *Settings → General → Launcher*.
 
 Phone remote:
 
-1. Install [`Maverick-Daljinski-v0.3.0.apk`](releases/Maverick-Daljinski-v0.3.0.apk) on an Android phone (8.0+), on the same Wi-Fi as the TV.
+1. Install [`Maverick-Daljinski-v0.4.0.apk`](releases/Maverick-Daljinski-v0.4.0.apk) on an Android phone (8.0+), on the same Wi-Fi as the TV.
 2. On the TV press the **QR** button in the top bar and scan the code with the app.
 3. If the TV asks *"Allow USB/network debugging?"*, choose *Always allow* – the launcher uses its own local ADB to send the keys, so the remote works in every app.
 
