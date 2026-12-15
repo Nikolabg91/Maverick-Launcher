@@ -53,6 +53,11 @@ class FeedCache(context: Context) {
         put("genres", items(feed.genres))
     }
 
+    /** Sve sto je ikad bilo "sada se slusa" / istorija (najnovije prvo), da istorija ne spadne na 1 stavku. */
+    suspend fun loadMusicHistory(): List<ContentItem> = read("music_history") { it.items("items") }.orEmpty()
+
+    suspend fun saveMusicHistory(list: List<ContentItem>) = write("music_history") { put("items", items(list)) }
+
     private suspend fun <T> read(name: String, parse: (JSONObject) -> T): T? = withContext(Dispatchers.IO) {
         runCatching { parse(JSONObject(File(dir, "$name.json").readText())) }.getOrNull()
     }

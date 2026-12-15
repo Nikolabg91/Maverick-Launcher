@@ -26,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -98,7 +100,7 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
                 .padding(start = 44.dp, top = 14.dp, bottom = 96.dp),
         ) {
             // Levo: istorija
-            Column(Modifier.width(300.dp).fillMaxHeight()) {
+            Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 Label(strings.recentlyPlayed)
                 feed.nowPlaying?.let { np ->
                     MusicBubble(

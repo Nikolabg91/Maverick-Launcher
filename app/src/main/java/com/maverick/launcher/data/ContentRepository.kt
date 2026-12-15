@@ -26,6 +26,11 @@ interface ContentRepository {
         Providers.MUSIC.flatMap { it.packageNames }.filter { it in installed }
 }
 
+/** Muzika: nazivi kanala sa istorijom slusanja; istorija prikazuje sada + najmanje 4. */
+private val MUSIC_HISTORY_NAMES = listOf("recent", "history", "istorija", "nedavno", "jump back", "played", "listen again", "continue")
+const val MUSIC_HISTORY_MIN = 4
+const val MUSIC_HISTORY_MAX = 8
+
 class RealContentRepository(context: Context) : ContentRepository {
     private val pm = context.packageManager
     private val tv = TvProviderSource(context, LocalAdb.get(context))
@@ -162,11 +167,15 @@ class RealContentRepository(context: Context) : ContentRepository {
             val pkg = item.launchPackage
             pkg != null && !isVideoApp(pkg) && (item.type == ContentType.MUSIC || isMusicApp(pkg)) && (chosen == null || pkg in chosen)
         }.map { it.asMusic() }
+        // Istorija: Watch Next (obicno samo 1 stavka po aplikaciji) + kanali tipa "Recently played"/"History".
+        // VM je spaja sa sacuvanom istorijom i dopunjuje do minimuma (LauncherViewModel.withHistory).
+        val (historyCh, other) = channels.partition { ch -> MUSIC_HISTORY_NAMES.any { ch.name.contains(it, ignoreCase = true) } }
+        val history = (recent + historyCh.flatMap { it.programs }).distinctBy { it.id }
         MusicFeed(
-            nowPlaying = recent.firstOrNull(),
-            recent = recent.drop(1).take(4),
-            playlists = channels.firstOrNull()?.programs.orEmpty(),
-            genres = channels.drop(1).flatMap { it.programs }.take(16),
+            nowPlaying = history.firstOrNull(),
+            recent = history.drop(1).take(MUSIC_HISTORY_MAX),
+            playlists = other.firstOrNull()?.programs.orEmpty(),
+            genres = other.drop(1).flatMap { it.programs }.take(16),
         )
     }
 

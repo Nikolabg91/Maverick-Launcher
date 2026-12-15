@@ -80,9 +80,6 @@ fun MediaScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
             },
             trailing = { LiveClock() },
         )
-        if (state.mediaTab == MediaTab.YOUTUBE) {
-            YoutubeAppRow(state, actions, focusEnabled, tabsFocus)
-        }
         if (shelves.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(bottom = 90.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -179,27 +176,3 @@ private fun ShelfRow(
     }
 }
 
-/** YouTube kartica: u kojoj aplikaciji se otvara + promena (isti izbor kao u Podesavanja -> Aplikacije). */
-@Composable
-private fun YoutubeAppRow(state: LauncherUiState, actions: LauncherActions, focusEnabled: Boolean, tabsFocus: FocusRequester) {
-    val strings = LocalStrings.current
-    val pkg = state.settings.youtubeApp
-    val app = pkg?.let { p -> state.apps.find { it.packageName == p } }
-    Row(
-        Modifier.padding(start = 48.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("${strings.opensIn}:", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
-        Spacer(Modifier.width(12.dp))
-        com.maverick.launcher.ui.components.GlassChip(
-            selected = false,
-            onClick = { actions.pickApp(com.maverick.launcher.ui.AppPickerKind.YOUTUBE) },
-            focusEnabled = focusEnabled,
-            modifier = Modifier.focusProperties { up = tabsFocus },
-        ) {
-            app?.let { androidx.compose.foundation.Image(it.icon, null, modifier = Modifier.size(22.dp)) }
-            Text(app?.label ?: strings.autoSmartTube, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("• ${strings.change}", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-        }
-    }
-}

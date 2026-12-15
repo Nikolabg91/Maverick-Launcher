@@ -202,7 +202,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
             fresh[tab] = f
             feeds.value = feeds.value + (tab to f)
         }
-        runCatching { contentRepository.music(s, inst) }.getOrNull()?.let {
+        runCatching { contentRepository.music(s, inst) }.getOrNull()?.let { withHistory(it) }?.let {
             _musicFeed.value = it
             feedCache.saveMusic(it)
         }
@@ -535,12 +535,29 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val inst = _apps.value.associate { it.packageName to it.label }
             contentRepository.invalidate()
-            runCatching { contentRepository.music(settings.value.copy(musicFeedApps = p.selected), inst) }.getOrNull()?.let {
+            runCatching { contentRepository.music(settings.value.copy(musicFeedApps = p.selected), inst) }.getOrNull()?.let { withHistory(it) }?.let {
                 _musicFeed.value = it
                 feedCache.saveMusic(it)
             }
             if (p.openAfter) openMusic(launch)
         }
+    }
+
+    /**
+     * Istorija u Muzici: sveze stavke + ranije sacuvane (Watch Next obicno cuva samo poslednju po aplikaciji),
+     * samo iz izabranih muzickih aplikacija; ako ih je i dalje manje od sada + [MUSIC_HISTORY_MIN],
+     * dopuni iz zanrova pa plejlista.
+     */
+    private suspend fun withHistory(f: MusicFeed): MusicFeed {
+        val chosen = settings.value.musicFeedApps
+        val fresh = listOfNotNull(f.nowPlaying) + f.recent
+        val saved = feedCache.loadMusicHistory().filter { chosen == null || it.launchPackage in chosen }
+        val played = (fresh + saved).distinctBy { it.id }.take(1 + com.maverick.launcher.data.MUSIC_HISTORY_MAX)
+        if (fresh.isNotEmpty()) feedCache.saveMusicHistory(played)
+        val need = 1 + com.maverick.launcher.data.MUSIC_HISTORY_MIN - played.size
+        val all = if (need <= 0) played
+        else played + (f.genres + f.playlists).filter { c -> played.none { it.id == c.id } }.distinctBy { it.id }.take(need)
+        return f.copy(nowPlaying = all.firstOrNull(), recent = all.drop(1)).withoutVideo()
     }
 
     /** Stari kes (pre razdvajanja) moze da sadrzi video servise; Muzika ih nikad ne prikazuje. */
