@@ -27,7 +27,7 @@ Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`
   - `TvProviderSource` — Android TV Watch Next + preview channels of other apps (SmartTube, Stremio, Netflix, Spotify…). Needs `READ_EPG_DATA` (requested in Settings → Aplikacije)
   - `CinemetaSource` — Stremio's Cinemeta catalog: popular / new by year / search (IMDb ids, posters)
   - `OriginResolver` — TMDB replacement: TVmaze (series network/webChannel) + Wikidata SPARQL (film P449/P750); else `Providers.CINEMA`
-  - `RealContentRepository` combines them; `DemoContentRepository` = placeholder data for screenshots
+  - `RealContentRepository` combines them; `DemoContentRepository` = placeholder data for screenshots, fully made up (titles, artists, channels) with fictional services `DemoProviders` (Streamly, FlixWave, ViewTube…) – no real brands in public screenshots. Screenshot QR (inspection mode) encodes the GitHub project page. `tools/stitch_screenshots.py` also copies the remote shots (26–28); old sets go to `screenshots/arhiva/`
   - `IconPackRepository` (ADW/Nova appfilter), `LauncherSystem` (default launcher, accessibility, other launchers)
 - `data/LocalAdb.kt` — dadb client to the TV's own adbd (127.0.0.1:5555; user accepts the debug prompt once). Used for other apps' channels (`content query`, the shell can see everything, an app only sees its own rows), disabling/enabling the stock launcher, `cmd role` HOME, revert
 - `data/FeedCache.kt` — last feed per tab + music on disk; VM shows it instantly, refreshes ALL tabs in background (max every 3 min on resume); origins resolved after (persistent `OriginResolver` cache)

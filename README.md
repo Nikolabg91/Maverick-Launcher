@@ -39,28 +39,30 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 
 ## Screenshots
 
+> All titles, artists, channels and streaming services in the screenshots are made up (demo data); the launcher shows your real apps and content. Older screenshots are in [`screenshots/arhiva/`](screenshots/arhiva).
+
 | | |
 |---|---|
-| ![Big bubble](screenshots/27_pocetna_veliki_mehur.png) | ![Slide bar](screenshots/21_pocetna_klizna_traka.png) |
+| ![Big bubble](screenshots/03_pocetna_veliki_mehur.png) | ![Slide bar](screenshots/02_pocetna_klizna_traka.png) |
 | Big bubble theme | Slide bar theme |
-| ![Liquid flow](screenshots/23_mehurici_kapljica.png) | ![Dock](screenshots/02_pocetna_traka.png) |
+| ![Liquid flow](screenshots/04_mehurici_kapljica.png) | ![Dock](screenshots/05_pocetna_traka.png) |
 | Bubbles – liquid flow between bubbles | Dock |
-| ![Swirl](screenshots/22_traka_vrtlog.png) | ![Phone remote QR](screenshots/29_daljinski_qr.png) |
+| ![Swirl](screenshots/07_traka_vrtlog.png) | ![Phone remote QR](screenshots/25_daljinski_qr.png) |
 | Dock – swirl animation | Pair the phone remote |
-| ![Movies](screenshots/03_bioskop_filmovi.png) | ![Series](screenshots/04_bioskop_serije.png) |
+| ![Movies](screenshots/10_bioskop_filmovi.png) | ![Series](screenshots/11_bioskop_serije.png) |
 | Bioskop – Movies | Bioskop – Series |
-| ![Search](screenshots/06_pretraga.png) | ![Music](screenshots/07_muzika.png) |
+| ![Search](screenshots/13_pretraga.png) | ![Music](screenshots/14_muzika.png) |
 | Search | Music |
-| ![Settings](screenshots/08_podesavanja.png) | ![Appearance](screenshots/10_podesavanja_izgled.png) |
+| ![Settings](screenshots/16_podesavanja.png) | ![Appearance](screenshots/19_podesavanja_izgled.png) |
 | Settings | Appearance (categories left, options right) |
-| ![Apps](screenshots/11_podesavanja_aplikacije.png) | ![PIN](screenshots/15_pin.png) |
+| ![Apps](screenshots/20_podesavanja_aplikacije.png) | ![PIN](screenshots/23_pin.png) |
 | App settings | PIN lock |
 
 **Phone remote**
 
 | | | |
 |---|---|---|
-| <img src="screenshots/30_daljinski.png" width="260"> | <img src="screenshots/32_daljinski_sekcije.png" width="260"> | <img src="screenshots/31_daljinski_pretraga.png" width="260"> |
+| <img src="screenshots/26_daljinski.png" width="260"> | <img src="screenshots/27_daljinski_sekcije.png" width="260"> | <img src="screenshots/28_daljinski_pretraga.png" width="260"> |
 | Remote (touchpad) | Section bubbles | Search (Bioskop · Tube · Muzika) |
 
 ## Install

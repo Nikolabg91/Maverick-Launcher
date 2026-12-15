@@ -37,14 +37,15 @@ class RemoteShots {
     @Test
     fun results() = shot {
         val items = listOf(
-            TvResult("1", "Dina: Drugi deo", "2024 · Naučna fantastika", "Stremio", null),
-            TvResult("2", "Dina", "2021 · Naučna fantastika", "Stremio", null),
-            TvResult("3", "Peščana planeta", "1984 · Avantura", "Netflix", null),
-            TvResult("4", "Dina: Proročanstvo", "2024 · Serija", "HBO Max", null),
-            TvResult("5", "Pretraži „Dina“ na YouTube-u", "", "SmartTube", null),
+            // Izmisljeni naslovi i servisi (javne slike bez pravih brendova).
+            TvResult("1", "Desert Crown: Part Two", "2024 · Naučna fantastika", "Streamly", null),
+            TvResult("2", "Desert Crown", "2021 · Naučna fantastika", "Streamly", null),
+            TvResult("3", "Desert Planet", "1984 · Avantura", "FlixWave", null),
+            TvResult("4", "Desert Crown: Prophecy", "2024 · Serija", "Nova Play", null),
+            TvResult("5", "Pretraži „Desert“ na ViewTube-u", "", "TubeBox", null),
         )
         Box(Modifier.fillMaxSize().remoteBackground()) {
-            KeyboardScreen(tv, "sr", Results("Dina", false, items), {}, {}, {}, initialQuery = "Dina")
+            KeyboardScreen(tv, "sr", Results("Desert", false, items), {}, {}, {}, initialQuery = "Desert")
         }
     }
 

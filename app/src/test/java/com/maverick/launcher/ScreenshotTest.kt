@@ -79,8 +79,9 @@ class ScreenshotTest {
 
     private val apps by lazy {
         listOf(
-        "YouTube" to 0xFFFF0033, "Netflix" to 0xFFE50914, "Stremio" to 0xFF7B5BF5,
-        "Prime Video" to 0xFF1A98FF, "EON" to 0xFF00A0DF, "Spotify" to 0xFF1DB954,
+        // Izmisljene aplikacije (javne slike bez pravih brendova), iste kao DemoProviders.
+        "ViewTube" to 0xFFE53935, "FlixWave" to 0xFFD7263D, "Streamly" to 0xFF7B5BF5,
+        "Orbit+" to 0xFF2D6CDF, "KablTV" to 0xFF00A0DF, "Wavelet" to 0xFF1DB98A,
         ).map { (name, color) -> fakeApp(name, color.toInt()) }
     }
 
@@ -129,8 +130,8 @@ class ScreenshotTest {
                 accessibilityEnabled = true,
                 launchers = listOf(HomeApp("com.example.launcher", "Drugi launcher", ComponentName("a", "b"))),
                 stockLaunchers = listOf(
-                    StockLauncher("com.google.android.apps.tv.launcherx", "Google TV Home", true),
-                    StockLauncher("com.google.android.tvlauncher", "Android TV Home", false),
+                    StockLauncher("demo.stock.home", "Fabrički početni ekran", true),
+                    StockLauncher("demo.stock.classic", "Klasični TV početni ekran", false),
                 ),
                 previousHomeLabel = "Drugi launcher",
                 adbAvailable = true,
@@ -160,8 +161,8 @@ class ScreenshotTest {
     fun settingsAppsLock() = shot(
         base.copy(
             screen = Screen.SET_APPS,
-            device = com.maverick.launcher.data.DeviceState(pinHash = "x", lockedApps = setOf("netflix")),
-            settings = LauncherSettings(tvApp = "eon"),
+            device = com.maverick.launcher.data.DeviceState(pinHash = "x", lockedApps = setOf("flixwave")),
+            settings = LauncherSettings(tvApp = "kabltv"),
         ),
     )
 
@@ -190,8 +191,8 @@ class ScreenshotTest {
     fun homeBigBubble() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.BLOB)))
 
     @Test
-    fun musicSources() = shot(base.copy(apps = apps + listOf(fakeApp("Deezer", 0xFFA238FF.toInt()), fakeApp("YouTube Music", 0xFFFF0033.toInt())),
-        musicSourcePicker = com.maverick.launcher.ui.MusicSourcePicker(listOf("spotify", "deezer", "youtube music"), setOf("spotify", "deezer"), true)))
+    fun musicSources() = shot(base.copy(apps = apps + listOf(fakeApp("Melodia", 0xFFA238FF.toInt()), fakeApp("TuneBox", 0xFFFF7043.toInt())),
+        musicSourcePicker = com.maverick.launcher.ui.MusicSourcePicker(listOf("wavelet", "melodia", "tunebox"), setOf("wavelet", "melodia"), true)))
 
     @Test
     fun homeEnglish() = shot(base, Language.EN)
