@@ -63,7 +63,7 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 
 ## Install
 
-1. Download `Maverick-Launcher-v0.2.0.apk` from [Releases](../../releases) (also in [`releases/`](releases)), or build it yourself (see below).
+1. Download [`Maverick-Launcher-v0.2.0.apk`](releases/Maverick-Launcher-v0.2.0.apk) from the [`releases/`](releases) folder (open it and press *Download raw file*), or build it yourself (see below). What's new: [`releases/CHANGELOG.md`](releases/CHANGELOG.md).
 2. Install it on the TV:
    ```bash
    adb connect <tv-ip>:5555
@@ -73,7 +73,7 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 
 Phone remote:
 
-1. Install `Maverick-Daljinski-v0.2.0.apk` on an Android phone (8.0+), on the same Wi-Fi as the TV.
+1. Install [`Maverick-Daljinski-v0.2.0.apk`](releases/Maverick-Daljinski-v0.2.0.apk) on an Android phone (8.0+), on the same Wi-Fi as the TV.
 2. On the TV press the **QR** button in the top bar and scan the code with the app.
 3. If the TV asks *"Allow USB/network debugging?"*, choose *Always allow* – the launcher uses its own local ADB to send the keys, so the remote works in every app.
 
