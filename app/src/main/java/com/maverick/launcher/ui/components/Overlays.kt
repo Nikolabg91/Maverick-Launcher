@@ -368,3 +368,35 @@ fun RemoteQrDialog(onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Nova verzija launchera (releases/latest.json): Azuriraj (preuzimanje sa procentom) ili Kasnije (ta verzija se vise ne nudi ovde). */
+@Composable
+fun UpdateDialog(
+    info: com.maverick.launcher.data.UpdateInfo,
+    progress: Int?,
+    error: String?,
+    onUpdate: () -> Unit,
+    onLater: () -> Unit,
+) {
+    val s = LocalStrings.current
+    val first = remember { FocusRequester() }
+    Panel(onLater, first) {
+        Column(Modifier.width(560.dp)) {
+            Text("${s.upd.updateAvailable}: ${info.versionName}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (info.notes.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(info.notes, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 21.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            when {
+                progress != null -> Text("${s.upd.updateDownloading} $progress %", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                error != null -> Text(error, color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuButton(null, s.upd.updateNow, modifier = Modifier.focusRequester(first), onClick = { if (progress == null) onUpdate() })
+                MenuButton(null, s.upd.updateLater, onClick = onLater)
+            }
+        }
+    }
+}

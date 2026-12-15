@@ -69,6 +69,11 @@ class LocalAdb private constructor(context: Context) {
         dadb = null
     }
 
+    /** Instalira APK preko lokalnog ADB-a (bez potvrde korisnika). Za azuriranje samog Mavericka proces se gasi usred poziva. */
+    suspend fun install(file: java.io.File) = withContext(Dispatchers.IO) {
+        lock.withLock { connection().install(file, "-r") }
+    }
+
     /** Kao [shell], ali bez izuzetka. Ako ADB vec nije dostupan, ne pokusava ponovo (da ne kosi vreme). */
     suspend fun shellOrNull(command: String): String? =
         if (available == false && System.currentTimeMillis() - lastFail < 60_000) null

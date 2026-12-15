@@ -104,6 +104,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                // Nova verzija daljinskog (releases/latest.json na GitHub-u).
+                UpdateBanner(lang, Modifier.align(Alignment.TopCenter))
             }
         }
     }

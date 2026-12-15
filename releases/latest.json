@@ -1,0 +1,20 @@
+{
+  "launcher": {
+    "versionCode": 3,
+    "versionName": "0.3.0",
+    "apk": "Maverick-Launcher-v0.3.0.apk",
+    "notes": {
+      "sr": "Daljinski sa touchpadom, pretraga muzike i radio, više YouTube sadržaja, 10 zabavnih jezika.",
+      "en": "Touchpad phone remote, music search and radio, more YouTube content, 10 fun languages."
+    }
+  },
+  "remote": {
+    "versionCode": 3,
+    "versionName": "0.3.0",
+    "apk": "Maverick-Daljinski-v0.3.0.apk",
+    "notes": {
+      "sr": "Novi raspored sa touchpadom, mehurići sekcija, pretraga sa rezultatima na telefonu.",
+      "en": "New touchpad layout, section bubbles, search with results on the phone."
+    }
+  }
+}

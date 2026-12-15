@@ -23,6 +23,10 @@ data class RStrings(
     val rescan: String,
     val disconnect: String,
     val rescanNeeded: String,
+    val updateAvailable: String = "New version",
+    val updateNow: String = "Update",
+    val updateDownloading: String = "Downloading",
+    val updateFailed: String = "Download failed, try again.",
 ) {
     companion object {
         val SR = RStrings(
@@ -32,6 +36,8 @@ data class RStrings(
             hintMedia = "Film ili serija", hintTube = "Pretraži YouTube", hintMusic = "Pesma, izvođač ili radio",
             searching = "Tražim…", noResults = "Nema rezultata",
             rescan = "Skeniraj kod ponovo", disconnect = "Prekini vezu", rescanNeeded = "Skeniraj kod ponovo",
+            updateAvailable = "Nova verzija", updateNow = "Ažuriraj", updateDownloading = "Preuzimam",
+            updateFailed = "Preuzimanje nije uspelo, probaj ponovo.",
         )
         val EN = RStrings(
             tv = "TV", cinema = "CINEMA", music = "MUSIC", search = "SEARCH",

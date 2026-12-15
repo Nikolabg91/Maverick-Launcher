@@ -284,6 +284,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
             refreshSystem()
             // Feed se osvezava najvise na 3 minuta (povratak iz aplikacije ne pokrece uvek mrezu).
             if (System.currentTimeMillis() - lastRefresh > 3 * 60_000L) refresh.value++
+            checkUpdate()
         }
     }
 
@@ -713,6 +714,49 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         if (revoked.isNotEmpty()) settingsRepository.updateDevice { it.copy(revokedByUs = it.revokedByUs + revoked) }
         okText
+    }
+
+    // ---------- Azuriranje ----------
+
+    private val _update = MutableStateFlow(com.maverick.launcher.data.UpdateState(currentName = com.maverick.launcher.data.Updater.currentVersion(app).second))
+    val update: StateFlow<com.maverick.launcher.data.UpdateState> = _update.asStateFlow()
+    private var lastUpdateCheck = 0L
+
+    /** Proveri releases/latest.json (automatski najvise na 6 h, rucno uvek). */
+    fun checkUpdate(manual: Boolean = false) {
+        if (_update.value.checking || _update.value.progress != null) return
+        if (!manual && System.currentTimeMillis() - lastUpdateCheck < 6 * 3600_000L) return
+        _update.value = _update.value.copy(checking = true, error = null, upToDate = false)
+        viewModelScope.launch {
+            val lang = if (settings.value.language == com.maverick.launcher.data.Language.SR) "sr" else "en"
+            runCatching { com.maverick.launcher.data.Updater.check("launcher", com.maverick.launcher.data.Updater.currentVersion(app).first, lang) }
+                .onSuccess { info ->
+                    lastUpdateCheck = System.currentTimeMillis()
+                    _update.value = _update.value.copy(checking = false, available = info, upToDate = info == null)
+                }
+                .onFailure { e -> _update.value = _update.value.copy(checking = false, error = if (manual) e.message ?: e.javaClass.simpleName else null) }
+        }
+    }
+
+    /** Preuzmi i instaliraj (preko lokalnog ADB-a tiho; inace sistemski instaler). Posle instalacije sistem ponovo pokrece launcher. */
+    fun installUpdate() {
+        val info = _update.value.available ?: return
+        if (_update.value.progress != null) return
+        _update.value = _update.value.copy(progress = 0, error = null)
+        viewModelScope.launch {
+            runCatching {
+                val file = com.maverick.launcher.data.Updater.download(app, info) { p -> _update.value = _update.value.copy(progress = p) }
+                com.maverick.launcher.data.Updater.install(app, file)
+            }.onFailure { e -> _update.value = _update.value.copy(progress = null, error = e.message ?: e.javaClass.simpleName) }
+            // Sistemski instaler (bez ADB-a) pita korisnika; ako odbije, dugme ostaje.
+            delay(4000)
+            _update.value = _update.value.copy(progress = null)
+        }
+    }
+
+    fun skipUpdate() {
+        val code = _update.value.available?.versionCode ?: return
+        settingsRepository.updateDevice { it.copy(skippedUpdate = code) }
     }
 
     // ---------- Zvuk ----------

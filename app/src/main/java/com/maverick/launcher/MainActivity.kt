@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
             val musicJump by vm.musicJump.collectAsStateWithLifecycle()
             val systemAction by vm.systemAction.collectAsStateWithLifecycle()
             val audio by vm.audio.collectAsStateWithLifecycle()
+            val update by vm.update.collectAsStateWithLifecycle()
             val strings = Strings.of(settings.language)
 
             val actions = remember(strings) {
@@ -163,6 +164,9 @@ class MainActivity : ComponentActivity() {
                     toggleLockedApp = vm::toggleLockedApp,
                     disableOtherLauncherServices = { vm.disableOtherLauncherServices(strings.done) },
                     refreshAudio = vm::refreshAudio,
+                    checkUpdate = { vm.checkUpdate(manual = true) },
+                    installUpdate = vm::installUpdate,
+                    skipUpdate = vm::skipUpdate,
                     setAudioOutput = { vm.setAudioOutput(it, strings.done) },
                     setAudioMixer = { vm.setAudioMixer(it, strings.done) },
                     changeVolume = vm::changeVolume,
@@ -214,6 +218,7 @@ class MainActivity : ComponentActivity() {
                             musicJump = musicJump,
                             systemAction = systemAction,
                             audio = audio,
+                            update = update,
                         ),
                         actions = actions,
                     )

@@ -124,6 +124,8 @@ data class DeviceState(
     val audioOutput: String? = null,
     /** Uz izlaz: ALSA mikser (Master/PCM/IEC958) ukljucen i na maksimumu. */
     val audioMixer: Boolean = true,
+    /** Verzija (versionCode) za koju je korisnik rekao "Kasnije" – ne nudi se ponovo na pocetnom ekranu. */
+    val skippedUpdate: Long = 0,
     /** Prvo pokretanje: pitanje za automatsko podesavanje je vec postavljeno. */
     val setupPromptShown: Boolean = false,
     /** SHA-256 PIN-a za zakljucane aplikacije (null = nema PIN-a). */
@@ -281,6 +283,7 @@ class SettingsRepository private constructor(context: Context) {
             revokedByUs = o.optJSONArray("revokedByUs").strings().toSet(),
             audioOutput = o.optString("audioOutput").ifBlank { null },
             audioMixer = o.optBoolean("audioMixer", true),
+            skippedUpdate = o.optLong("skippedUpdate", 0),
             setupPromptShown = o.optBoolean("setupPromptShown", false),
             pinHash = o.optString("pinHash").ifBlank { null },
             lockedApps = o.optJSONArray("lockedApps").strings().toSet(),
@@ -294,6 +297,7 @@ class SettingsRepository private constructor(context: Context) {
         put("revokedByUs", JSONArray(d.revokedByUs.toList()))
         put("audioOutput", d.audioOutput ?: "")
         put("audioMixer", d.audioMixer)
+        put("skippedUpdate", d.skippedUpdate)
         put("setupPromptShown", d.setupPromptShown)
         put("pinHash", d.pinHash ?: "")
         put("lockedApps", JSONArray(d.lockedApps.toList()))

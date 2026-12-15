@@ -70,20 +70,10 @@ data class Strings(
     val otherServices: String, val otherServicesDesc: String, val otherServicesNone: String, val disable: String,
     /** Datum na engleskom (engleski i svi zabavni jezici). */
     val englishDate: Boolean = false,
-    val secSound: String = "Sound",
-    val volume: String = "Volume",
-    val volumeDesc: String = "Main volume for music and video.",
-    val audioOutput: String = "Sound output",
-    val audioOutputDesc: String = "Where sound goes (HDMI to the TV, analog jack, USB). Maverick sets it again at every start, no separate audio app needed.",
-    val outputSystem: String = "System (unchanged)",
-    val outputAuto: String = "Automatic (HDMI if a TV is connected)",
-    val audioNow: String = "Now",
-    val audioDefault: String = "system default",
-    val mixerMax: String = "Mixer at maximum",
-    val mixerMaxDesc: String = "Unmutes the sound card channels (Master, PCM, HDMI/S/PDIF) and sets them to 100%; the volume above stays in charge.",
-    val testSound: String = "Test sound",
-    val testSoundDesc: String = "Plays a short tone on the selected output.",
-    val play: String = "Play",
+    /** Zvuk (posebna klasa, isti razlog kao [upd]). */
+    val snd: SoundStrings = SoundStrings.EN,
+    /** Azuriranje (posebna klasa: konstruktor Strings je blizu granice od 255 parametara u DEX-u). */
+    val upd: UpdateStrings = UpdateStrings.EN,
 ) {
     fun title(screen: Screen): String = when (screen) {
         Screen.HOME -> home
@@ -212,14 +202,8 @@ data class Strings(
             secLauncher = "Launcher", secHomeButton = "Home dugme", secDefaultApps = "Izbor aplikacija",
             secDockApps = "Aplikacije u traci", secEditProfile = "Uredi profil", reorderHint = "OK – premesti", dockLook = "Izgled trake",
             reorder = "Premesti", dockOrder = "Redosled u traci", dockOrderDesc = "OK uzme aplikaciju, ▲ ▼ je pomeraju (gore = levo u traci), OK je spusti. Isto radi i dugi OK u traci → Premesti.",
-            secSound = "Zvuk", volume = "Jačina zvuka", volumeDesc = "Glavna jačina za muziku i video.",
-            audioOutput = "Izlaz zvuka",
-            audioOutputDesc = "Gde ide zvuk (HDMI ka TV-u, analogni izlaz, USB). Maverick ga ponovo postavlja pri svakom pokretanju, bez posebne aplikacije za zvuk.",
-            outputSystem = "Sistem (bez promene)", outputAuto = "Automatski (HDMI ako je TV povezan)",
-            audioNow = "Sada", audioDefault = "podrazumevano",
-            mixerMax = "Mikser na maksimum",
-            mixerMaxDesc = "Uključuje kanale zvučne kartice (Master, PCM, HDMI/S/PDIF) i stavlja ih na 100%; jačinu i dalje određuje gornja opcija.",
-            testSound = "Probni zvuk", testSoundDesc = "Pušta kratak ton na izabranom izlazu.", play = "Pusti",
+            upd = UpdateStrings.SR,
+            snd = SoundStrings.SR,
             autoOptimize = "Automatska optimizacija",
             autoOptimizeDesc = "Kad memorija postane tesna, a ti si na početnom ekranu, oslobađa se memorija pozadinskih procesa (najviše jednom u 30 min). Aplikacije se ne gase nasilno; muzika i aktivni servisi ostaju.",
             youtubeApp = "Aplikacija za YouTube", youtubeAppDesc = "Kartica Tube u Bioskopu, pretraga i video snimci otvaraju se u ovoj aplikaciji.",
@@ -339,3 +323,78 @@ data class Strings(
 }
 
 val LocalStrings = staticCompositionLocalOf { Strings.SR }
+
+/** Tekstovi za azuriranje (izdvojeni iz [Strings] zbog granice broja parametara konstruktora). */
+data class UpdateStrings(
+    val secUpdate: String, val versionLabel: String, val updateAvailable: String, val updateNow: String, val updateLater: String,
+    val updateCheck: String, val updateUpToDate: String, val updateChecking: String, val updateDownloading: String,
+    val updateDesc: String, val updateRemoteHint: String,
+) {
+    companion object {
+        val EN = UpdateStrings(
+            secUpdate = "Update", versionLabel = "Version", updateAvailable = "New version", updateNow = "Update", updateLater = "Later",
+            updateCheck = "Check", updateUpToDate = "This is the latest version.", updateChecking = "Checking…", updateDownloading = "Downloading",
+            updateDesc = "Maverick checks the project's GitHub page for new versions by itself; the update installs without extra steps and the launcher restarts.",
+            updateRemoteHint = "The phone remote offers its own update when it starts.",
+        )
+        val SR = UpdateStrings(
+            secUpdate = "Ažuriranje", versionLabel = "Verzija", updateAvailable = "Nova verzija", updateNow = "Ažuriraj", updateLater = "Kasnije",
+            updateCheck = "Proveri", updateUpToDate = "Ovo je najnovija verzija.", updateChecking = "Proveravam…", updateDownloading = "Preuzimam",
+            updateDesc = "Maverick sam proverava nove verzije na GitHub stranici projekta; ažuriranje se instalira bez dodatnih koraka i launcher se ponovo pokrene.",
+            updateRemoteHint = "Daljinski na telefonu sam nudi svoje ažuriranje kad se pokrene.",
+        )
+    }
+}
+
+/** Tekstovi za zvuk (izdvojeni iz [Strings] zbog granice broja parametara). */
+data class SoundStrings(
+    val secSound: String,
+    val volume: String,
+    val volumeDesc: String,
+    val audioOutput: String,
+    val audioOutputDesc: String,
+    val outputSystem: String,
+    val outputAuto: String,
+    val audioNow: String,
+    val audioDefault: String,
+    val mixerMax: String,
+    val mixerMaxDesc: String,
+    val testSound: String,
+    val testSoundDesc: String,
+    val play: String,
+) {
+    companion object {
+        val EN = SoundStrings(
+            secSound = "Sound",
+            volume = "Volume",
+            volumeDesc = "Main volume for music and video.",
+            audioOutput = "Sound output",
+            audioOutputDesc = "Where sound goes (HDMI to the TV, analog jack, USB). Maverick sets it again at every start, no separate audio app needed.",
+            outputSystem = "System (unchanged)",
+            outputAuto = "Automatic (HDMI if a TV is connected)",
+            audioNow = "Now",
+            audioDefault = "system default",
+            mixerMax = "Mixer at maximum",
+            mixerMaxDesc = "Unmutes the sound card channels (Master, PCM, HDMI/S/PDIF) and sets them to 100%; the volume above stays in charge.",
+            testSound = "Test sound",
+            testSoundDesc = "Plays a short tone on the selected output.",
+            play = "Play",
+        )
+        val SR = SoundStrings(
+            secSound = "Zvuk",
+            volume = "Jačina zvuka",
+            volumeDesc = "Glavna jačina za muziku i video.",
+            audioOutput = "Izlaz zvuka",
+            audioOutputDesc = "Gde ide zvuk (HDMI ka TV-u, analogni izlaz, USB). Maverick ga ponovo postavlja pri svakom pokretanju, bez posebne aplikacije za zvuk.",
+            outputSystem = "Sistem (bez promene)",
+            outputAuto = "Automatski (HDMI ako je TV povezan)",
+            audioNow = "Sada",
+            audioDefault = "podrazumevano",
+            mixerMax = "Mikser na maksimum",
+            mixerMaxDesc = "Uključuje kanale zvučne kartice (Master, PCM, HDMI/S/PDIF) i stavlja ih na 100%; jačinu i dalje određuje gornja opcija.",
+            testSound = "Probni zvuk",
+            testSoundDesc = "Pušta kratak ton na izabranom izlazu.",
+            play = "Pusti",
+        )
+    }
+}

@@ -251,6 +251,11 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
             )
         }
         if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
+        else state.update.available?.let { info ->
+            if (state.screen == Screen.HOME && info.versionCode != state.device.skippedUpdate && menuApp == null && state.pinRequest == null) {
+                com.maverick.launcher.ui.components.UpdateDialog(info, state.update.progress, state.update.error, actions.installUpdate, actions.skipUpdate)
+            }
+        }
         state.pinRequest?.let { PinDialog(it, actions.submitPin, actions.cancelPin) }
     }
     }

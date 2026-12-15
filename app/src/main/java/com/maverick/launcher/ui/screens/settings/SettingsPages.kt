@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.runtime.Composable
@@ -147,31 +148,50 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
             item { SwitchRow(s.homeOverride, s.homeOverrideDesc, set.overrideHome, focusEnabled) { v -> actions.updateSettings { it.copy(overrideHome = v) } } }
             item { SwitchRow(s.skipStock, s.skipStockDesc, set.skipStockLauncher, focusEnabled) { v -> actions.updateSettings { it.copy(skipStockLauncher = v) } } }
         },
-        SettingsSection("sound", s.secSound, audioSummary(state, s), Icons.Filled.VolumeUp) {
+        SettingsSection("sound", s.snd.secSound, audioSummary(state, s), Icons.Filled.VolumeUp) {
             val audio = state.audio
             val outputs = audio.outputs
             val keys = listOf(null, com.maverick.launcher.data.AudioControl.AUTO) + outputs.map { it.key }
-            val labels = listOf(s.outputSystem, s.outputAuto) + outputs.map { "${it.name} (${it.cardId})" }
+            val labels = listOf(s.snd.outputSystem, s.snd.outputAuto) + outputs.map { "${it.name} (${it.cardId})" }
             item {
-                ActionRow(s.volume, s.volumeDesc) {
+                ActionRow(s.snd.volume, s.snd.volumeDesc) {
                     Choice("−", false, focusEnabled) { actions.changeVolume(-1) }
                     Text("${audio.volume * 100 / audio.maxVolume.coerceAtLeast(1)} %", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(64.dp))
                     Choice("+", false, focusEnabled) { actions.changeVolume(1) }
                 }
             }
             item {
-                val now = audio.active?.name ?: s.audioDefault
-                val desc = s.audioOutputDesc + "\n" + s.audioNow + ": " + now + (audio.monitor?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
-                DropdownRow(s.audioOutput, desc, labels, keys.indexOf(state.device.audioOutput).coerceAtLeast(0), focusEnabled) { i ->
+                val now = audio.active?.name ?: s.snd.audioDefault
+                val desc = s.snd.audioOutputDesc + "\n" + s.snd.audioNow + ": " + now + (audio.monitor?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+                DropdownRow(s.snd.audioOutput, desc, labels, keys.indexOf(state.device.audioOutput).coerceAtLeast(0), focusEnabled) { i ->
                     actions.setAudioOutput(keys[i])
                 }
             }
-            item { SwitchRow(s.mixerMax, s.mixerMaxDesc, state.device.audioMixer, focusEnabled) { v -> actions.setAudioMixer(v) } }
+            item { SwitchRow(s.snd.mixerMax, s.snd.mixerMaxDesc, state.device.audioMixer, focusEnabled) { v -> actions.setAudioMixer(v) } }
             item {
-                ActionRow(s.testSound, s.testSoundDesc) {
-                    Choice(s.play, false, focusEnabled) { actions.testSound() }
+                ActionRow(s.snd.testSound, s.snd.testSoundDesc) {
+                    Choice(s.snd.play, false, focusEnabled) { actions.testSound() }
                 }
             }
+        },
+        SettingsSection("update", s.upd.secUpdate, state.update.available?.let { "${s.upd.updateAvailable}: ${it.versionName}" } ?: "${s.upd.versionLabel} ${state.update.currentName}", Icons.Filled.SystemUpdate) {
+            val u = state.update
+            item {
+                ActionRow("${s.upd.versionLabel} ${u.currentName}", s.upd.updateDesc + "\n" + s.upd.updateRemoteHint) {
+                    when {
+                        u.progress != null -> StatusText(true, "${s.upd.updateDownloading} ${u.progress} %")
+                        u.available != null -> {
+                            StatusText(true, "${s.upd.updateAvailable}: ${u.available.versionName}")
+                            Choice(s.upd.updateNow, true, focusEnabled) { actions.installUpdate() }
+                        }
+                        u.checking -> StatusText(true, s.upd.updateChecking)
+                        u.error != null -> StatusText(false, u.error)
+                        u.upToDate -> StatusText(true, s.upd.updateUpToDate)
+                    }
+                    if (u.progress == null) Choice(s.upd.updateCheck, false, focusEnabled) { actions.checkUpdate() }
+                }
+            }
+            u.available?.notes?.takeIf { it.isNotBlank() }?.let { notes -> item { Hint(notes) } }
         },
         SettingsSection("optimize", s.optimize, if (set.autoOptimize) s.on else s.off, Icons.Filled.Speed) {
             item { SwitchRow(s.autoOptimize, s.autoOptimizeDesc, set.autoOptimize, focusEnabled) { v -> actions.updateSettings { it.copy(autoOptimize = v) } } }
@@ -185,8 +205,8 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
 
 private fun audioSummary(state: LauncherUiState, s: com.maverick.launcher.ui.i18n.Strings): String =
     when (state.device.audioOutput) {
-        null -> s.outputSystem
-        com.maverick.launcher.data.AudioControl.AUTO -> s.outputAuto
+        null -> s.snd.outputSystem
+        com.maverick.launcher.data.AudioControl.AUTO -> s.snd.outputAuto
         else -> state.audio.outputs.find { it.key == state.device.audioOutput }?.name ?: state.device.audioOutput.orEmpty()
     }
 
