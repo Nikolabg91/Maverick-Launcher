@@ -85,19 +85,19 @@ fun KeyboardScreen(
 ) {
     val s = RStrings.of(lang)
     var query by rememberSaveable { mutableStateOf(initialQuery) }
-    var tube by rememberSaveable { mutableStateOf(false) }
+    var scope by rememberSaveable { mutableStateOf(0) } // 0 Bioskop, 1 Tube, 2 Muzika
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
     val list = rememberLazyListState()
     val inspection = LocalInspectionMode.current
-    fun push() = send("S ${if (tube) "t" else "m"} $query")
+    fun push() = send("S ${"mta"[scope]} $query")
     fun go() { push(); send("SG"); keyboard?.hide() }
     LaunchedEffect(Unit) {
         if (!inspection) { focus.requestFocus(); keyboard?.show() }
     }
     // Uzivo, ali ne na svaki taster: kratka pauza spoji brzo kucanje u jednu poruku.
-    LaunchedEffect(query, tube) {
+    LaunchedEffect(query, scope) {
         delay(if (query.isEmpty()) 0 else 120)
         push()
     }
@@ -116,7 +116,7 @@ fun KeyboardScreen(
                 Glyph(Icons.AutoMirrored.Rounded.ArrowBack, 22.dp, 0.9f)
             }
             Spacer(Modifier.width(12.dp))
-            ScopeSlider(tube, s, { tube = it }, Modifier.weight(1f).height(50.dp))
+            ScopeSlider(scope, listOf(s.scopeMedia, s.scopeTube, s.scopeMusic), { scope = it }, Modifier.weight(1f).height(50.dp))
         }
         Spacer(Modifier.height(14.dp))
         Row(
@@ -131,7 +131,7 @@ fun KeyboardScreen(
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
-                    BasicText(if (tube) s.hintTube else s.hintMedia, style = TextStyle(Color.White.copy(alpha = 0.34f), 17.sp))
+                    BasicText(listOf(s.hintMedia, s.hintTube, s.hintMusic)[scope], style = TextStyle(Color.White.copy(alpha = 0.34f), 17.sp))
                 }
                 BasicTextField(
                     value = query,
@@ -239,39 +239,38 @@ private fun ResultRow(r: TvResult, onClick: () -> Unit) {
     }
 }
 
-/** Klizac sa dve opcije: istaknuta polovina klizi oprugom ispod izabrane. */
+/** Klizac sa vise opcija: istaknuti deo klizi oprugom ispod izabrane. */
 @Composable
-private fun ScopeSlider(tube: Boolean, s: RStrings, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun ScopeSlider(selected: Int, labels: List<String>, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val view = LocalView.current
-    val density = LocalDensity.current
     var width by remember { mutableStateOf(0) }
-    val pos by animateFloatAsState(if (tube) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 520f), label = "scope")
+    val pos by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.8f, stiffness = 520f), label = "scope")
+    val n = labels.size
     Box(
         modifier
             .glass(RoundedCornerShape(50), strength = 0.85f)
             .onSizeChanged { width = it.width }
-            .pointerInput(Unit) {
+            .pointerInput(n) {
                 detectTapGestures { o ->
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    onChange(o.x > size.width / 2f)
+                    onChange((o.x / size.width * n).toInt().coerceIn(0, n - 1))
                 }
             },
     ) {
-        val inset = with(density) { 4.dp.toPx() }
         Box(
             Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(0.5f)
+                .fillMaxWidth(1f / n)
                 .padding(4.dp)
-                .graphicsLayer { translationX = (width / 2f - inset * 0f) * pos }
+                .graphicsLayer { translationX = width / n.toFloat() * pos }
                 .glass(RoundedCornerShape(50), 1f, strength = 1.1f),
         )
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                BasicText(s.scopeMedia, style = TextStyle(Color.White.copy(alpha = 0.45f + 0.5f * (1f - pos)), 11.5.sp, FontWeight.Medium, letterSpacing = 1.4.sp))
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                BasicText(s.scopeTube, style = TextStyle(Color.White.copy(alpha = 0.45f + 0.5f * pos), 11.5.sp, FontWeight.Medium, letterSpacing = 1.4.sp))
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            labels.forEachIndexed { i, label ->
+                val near = (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    BasicText(label, maxLines = 1, style = TextStyle(Color.White.copy(alpha = 0.45f + 0.5f * near), 11.sp, FontWeight.Medium, letterSpacing = 1.2.sp))
+                }
             }
         }
     }

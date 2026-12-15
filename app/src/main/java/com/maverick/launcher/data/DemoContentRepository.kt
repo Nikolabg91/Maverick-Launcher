@@ -27,6 +27,10 @@ class DemoContentRepository : ContentRepository {
     override suspend fun feed(tab: MediaTab, settings: LauncherSettings, installed: Map<String, String>) = feedNow(tab)
     override suspend fun search(query: String, settings: LauncherSettings, installed: Map<String, String>) = searchNow(query)
     override suspend fun music(settings: LauncherSettings, installed: Map<String, String>) = musicNow()
+    override suspend fun searchMusic(query: String, settings: LauncherSettings, installed: Map<String, String>) =
+        musicNow().let { listOfNotNull(it.nowPlaying) + it.recent + it.playlists + it.genres }
+            .filter { it.title.contains(query.trim(), true) || it.subtitle?.contains(query.trim(), true) == true }
+            .map { SearchResult(it, it.source ?: it.origin) }
     override suspend fun sources(installed: Map<String, String>) = listOf(STREMIO, SMARTTUBE, NETFLIX, EON, SPOTIFY, DEEZER)
 
     fun feedNow(tab: MediaTab): MediaFeed {

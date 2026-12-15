@@ -22,7 +22,7 @@ class FeedCache(context: Context) {
             channels = o.optJSONArray("channels")?.let { a ->
                 (0 until a.length()).map { i ->
                     val s = a.getJSONObject(i)
-                    Shelf(s.getString("title"), s.items("items"), s.optJSONObject("provider")?.let(::provider))
+                    Shelf(s.getString("title"), s.items("items"), s.optJSONObject("provider")?.let(::provider), s.optBoolean("moreLike"))
                 }
             }.orEmpty(),
         )
@@ -33,7 +33,7 @@ class FeedCache(context: Context) {
         put("continue", items(feed.continueWatching))
         put("popular", items(feed.popular))
         put("channels", JSONArray(feed.channels.map { s ->
-            JSONObject().put("title", s.title).put("items", items(s.items)).apply { s.provider?.let { put("provider", provider(it)) } }
+            JSONObject().put("title", s.title).put("items", items(s.items)).put("moreLike", s.moreLike).apply { s.provider?.let { put("provider", provider(it)) } }
         }))
     }
 

@@ -17,6 +17,7 @@ import com.maverick.launcher.data.FeedCache
 import com.maverick.launcher.data.MediaFeed
 import com.maverick.launcher.data.MediaTab
 import com.maverick.launcher.data.MusicFeed
+import com.maverick.launcher.data.isRadio
 import com.maverick.launcher.data.NetworkStatus
 import com.maverick.launcher.data.Provider
 import com.maverick.launcher.data.RealContentRepository
@@ -120,8 +121,12 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     /** Rezultati + upit za koji su ZAVRSENI (dok se razlikuje od trenutnog upita, pretraga traje). */
-    private val searchState: StateFlow<Pair<String, List<SearchResult>>> = combine(_searchQuery.debounce(350), installed) { q, inst -> q to inst }
-        .mapLatest { (q, inst) -> q to runCatching { contentRepository.search(q, settings.value, inst) }.getOrDefault(emptyList()) }
+    /** true = pretraga muzike sa telefona (radio + muzicke aplikacije). */
+    private val _searchMusic = MutableStateFlow(false)
+    private val searchState: StateFlow<Pair<String, List<SearchResult>>> = combine(_searchQuery.debounce(350), installed, _searchMusic) { q, inst, m -> Triple(q, inst, m) }
+        .mapLatest { (q, inst, m) ->
+            q to runCatching { if (m) contentRepository.searchMusic(q, settings.value, inst) else contentRepository.search(q, settings.value, inst) }.getOrDefault(emptyList())
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "" to emptyList())
 
     /** true = pretraga iz Tube (sa telefona): samo YouTube rezultati. */
@@ -305,7 +310,8 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Pretraga sa telefona: kao Bioskop → Pretraga (Filmovi/Serije) ili Bioskop → Tube (samo YouTube). */
     fun remoteSearch(req: com.maverick.launcher.remote.RemoteSearch) {
         _searchTube.value = req.tube
-        _mediaTab.value = if (req.tube) MediaTab.YOUTUBE else if (_mediaTab.value == MediaTab.SERIES) MediaTab.SERIES else MediaTab.MOVIES
+        _searchMusic.value = req.music
+        if (!req.music) _mediaTab.value = if (req.tube) MediaTab.YOUTUBE else if (_mediaTab.value == MediaTab.SERIES) MediaTab.SERIES else MediaTab.MOVIES
         _searchQuery.value = req.query
         if (_screen.value != Screen.SEARCH) { _screen.value = Screen.SEARCH; _dockVisible.value = false }
         if (req.go) _searchGo.value++
@@ -328,8 +334,18 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         _musicJump.value = section to ((_musicJump.value?.second ?: 0) + 1)
     }
 
+    /** Radio iz pretrage: svira u launcheru, ide na vrh istorije u Muzici, ekran Muzika. */
+    fun playRadio(item: com.maverick.launcher.data.ContentItem) {
+        com.maverick.launcher.data.RadioPlayer.play(app, item)
+        val f = _musicFeed.value
+        val played = (listOf(item) + listOfNotNull(f.nowPlaying) + f.recent).distinctBy { it.id }
+        _musicFeed.value = f.copy(nowPlaying = played.first(), recent = played.drop(1))
+        viewModelScope.launch { feedCache.saveMusicHistory((played + feedCache.loadMusicHistory()).distinctBy { it.id }.take(1 + com.maverick.launcher.data.MUSIC_HISTORY_MAX)) }
+        openScreen(Screen.MUSIC)
+    }
+
     fun openScreen(screen: Screen) {
-        if (screen == Screen.SEARCH) _searchTube.value = false
+        if (screen == Screen.SEARCH) { _searchTube.value = false; _searchMusic.value = false }
         _screen.value = screen
         _dockVisible.value = false
     }
@@ -551,7 +567,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     private suspend fun withHistory(f: MusicFeed): MusicFeed {
         val chosen = settings.value.musicFeedApps
         val fresh = listOfNotNull(f.nowPlaying) + f.recent
-        val saved = feedCache.loadMusicHistory().filter { chosen == null || it.launchPackage in chosen }
+        val saved = feedCache.loadMusicHistory().filter { chosen == null || it.launchPackage in chosen || it.isRadio() }
         val played = (fresh + saved).distinctBy { it.id }.take(1 + com.maverick.launcher.data.MUSIC_HISTORY_MAX)
         if (fresh.isNotEmpty()) feedCache.saveMusicHistory(played)
         val need = 1 + com.maverick.launcher.data.MUSIC_HISTORY_MIN - played.size

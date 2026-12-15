@@ -38,6 +38,9 @@
             <data android:scheme="stremio" />
         </intent>
         <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" android:host="www.youtube.com" />
         </intent>
@@ -52,6 +55,7 @@
 
     <application
         android:name=".MaverickApp"
+        android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"

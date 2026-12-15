@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** Pretraga sa telefona: [tube] = samo YouTube (Bioskop → Tube), inace Bioskop pretraga. [go] = predji na rezultate. */
-data class RemoteSearch(val tube: Boolean, val query: String, val go: Boolean = false)
+data class RemoteSearch(val tube: Boolean, val query: String, val go: Boolean = false, val music: Boolean = false)
 
 /** Ostale komande sa telefona koje izvrsava launcher (kad je napred). */
 sealed interface RemoteAction {
@@ -53,7 +53,7 @@ data class RemoteState(
 /**
  * Server za aplikaciju "Maverick daljinski" na telefonu (ista Wi-Fi mreza).
  * Protokol: TCP, tekstualne linije. Telefon: `HELLO <token> <ime>`; TV: `OK <ime TV-a>|<wifi>|<jacina>|<max>|<jezik sr/en>`.
- * Telefon → TV: `D/R/U/K <keycode>`, `T <tekst>`, `V <0..1000>`, `S m|t <upit>`, `SG`, `SO <kljuc>`, `O tv|cinema|music`, `P` (ping).
+ * Telefon → TV: `D/R/U/K <keycode>`, `T <tekst>`, `V <0..1000>`, `S m|t|a <upit>`, `SG`, `SO <kljuc>`, `O tv|cinema|music`, `P` (ping).
  * TV → telefon: `P`, `L sr|en` (promena jezika), `RS <json>` (rezultati pretrage: q, busy, items[k,t,s,b,i]).
  */
 object RemoteServer {
@@ -194,11 +194,11 @@ object RemoteServer {
         when (line.firstOrNull()) {
             'P' -> send(c, "P")
             'V' -> setVolume(line.drop(2).trim().toIntOrNull() ?: return)
-            // "S m upit" / "S t upit" (Bioskop / Tube), "SG" = predji na rezultate.
+            // "S m|t|a upit" (Bioskop / Tube / Muzika), "SG" = predji na rezultate.
             'S' -> {
                 if (line.startsWith("SO ")) { actions.tryEmit(RemoteAction.OpenResult(line.drop(3).trim())); return }
                 lastSearch = if (line.startsWith("SG")) lastSearch.copy(go = true)
-                else RemoteSearch(tube = line.getOrNull(2) == 't', query = line.drop(4))
+                else RemoteSearch(tube = line.getOrNull(2) == 't', query = line.drop(4), music = line.getOrNull(2) == 'a')
                 searches.tryEmit(lastSearch)
             }
             'O' -> actions.tryEmit(RemoteAction.Open(line.drop(2).trim()))

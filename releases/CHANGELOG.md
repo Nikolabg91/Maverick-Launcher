@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.3.0 – 2026-12-15
+
+New phone-remote layout with a touchpad, music search with radio, more YouTube content in Bioskop, and 10 fun interface languages.
+
+### Downloads
+- `Maverick-Launcher-v0.3.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- `Maverick-Daljinski-v0.3.0.apk` – phone remote (Android phone, 8.0+)
+
+Install the new launcher and the new remote together: the music search needs both.
+
+### Phone remote "Maverick daljinski"
+- New layout: the header shows the TV name and an **Optimize** button, with ⋮ (scan again / disconnect) next to it.
+- **Section bubbles** TV / BIOSKOP / MUZIKA open those screens on the TV directly:
+  - Bioskop opens *Movies / Series / Tube*;
+  - Muzika opens *History / Playlists / Genres*.
+- **Touchpad D-pad**: one big glass bubble.
+  - Swipe to move. Keep the finger down after a swipe to repeat the move.
+  - Tap = OK. Hold still = long OK.
+  - The bubble leans with your finger and wobbles. An arrow flies in the swipe direction, and a tap sends a ripple from the touch point.
+- Volume: a thin line whose thumb grows while you drag it and springs back with a wobble.
+- Bubble-style Back / Home buttons, jelly wobble on every tap. Menu and previous/next buttons were removed.
+- Search has three scopes: **Bioskop | Tube | Muzika**.
+  - Results now show on the phone too, with poster, year · genre and the source app.
+  - Tap a result to play it on the TV.
+  - Scrolling hides the keyboard.
+- **Music search** finds songs and albums from your music apps, **internet radio stations** (radio-browser.info, free) and a "play in <app>" shortcut for each music app.
+
+### Launcher
+- **10 fun languages** in *Settings → Language*: Pirate, Yoda, Klingon, Medieval, Robot, Caveman, Swedish Chef, Leetspeak, Valley Girl and Shakespeare. Long labels shrink automatically so they always fit inside bubbles and circles.
+- **Bioskop → Tube** has more shelves:
+  - *New*;
+  - *Continue watching*, which now also lists videos started from Maverick;
+  - *Recommended*, videos related to what is in *New*;
+  - two *More like: …* shelves based on what you watched last.
+  The related videos come from YouTube's public web data, with no account or API key.
+- The *Opens in* row was removed from the Tube tab. The YouTube app is chosen in *Settings → Apps → Default apps*.
+- **Music**:
+  - History keeps what you played earlier and always shows *now playing* + at least 4 items (filled with genre/playlist picks until there is enough history). The column scrolls, and bubble edges are no longer cut off.
+  - Choosing a song first tries to start it in the background through the music app's media service, without opening the app. If the app does not allow that (e.g. Spotify), it opens and Maverick comes back to Music as soon as the sound starts.
+  - **Radio** from the phone search plays inside the launcher. The remote's Play/Pause key controls it.
+
 ## v0.2.0 – 2026-12-15
 
 First release of the **phone remote** and a large round of visual work on the launcher.

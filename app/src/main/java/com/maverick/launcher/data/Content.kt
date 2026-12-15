@@ -106,7 +106,8 @@ data class ContentItem(
     val genre: String? = null,
 )
 
-data class Shelf(val title: String, val items: List<ContentItem>, val provider: Provider? = null)
+/** [moreLike] = polica "Slicno kao: <title>" (naslov je ime snimka, prefiks se prevodi pri prikazu). */
+data class Shelf(val title: String, val items: List<ContentItem>, val provider: Provider? = null, val moreLike: Boolean = false)
 
 enum class MediaTab { MOVIES, SERIES, YOUTUBE }
 

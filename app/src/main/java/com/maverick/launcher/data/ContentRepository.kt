@@ -19,12 +19,17 @@ interface ContentRepository {
     fun invalidate() {}
     suspend fun search(query: String, settings: LauncherSettings, installed: Map<String, String>): List<SearchResult>
     suspend fun music(settings: LauncherSettings, installed: Map<String, String>): MusicFeed
+    /** Pretraga muzike (sa telefona): sadrzaj muzickih aplikacija, radio stanice, "pusti u aplikaciji X". */
+    suspend fun searchMusic(query: String, settings: LauncherSettings, installed: Map<String, String>): List<SearchResult> = emptyList()
     /** Aplikacije koje daju sadrzaj (za podesavanja feed-a i pretrage). */
     suspend fun sources(installed: Map<String, String>): List<Provider>
     /** Aplikacije koje mogu da daju muzicki feed (prvo muzicke), za izbor na ekranu Muzika. */
     suspend fun musicCandidates(installed: Map<String, String>): List<String> =
         Providers.MUSIC.flatMap { it.packageNames }.filter { it in installed }
 }
+
+/** Rezultat "pusti upit u muzickoj aplikaciji" (id = prefiks + paket). */
+const val MUSIC_SEARCH_PREFIX = "msearch:"
 
 /** Muzika: nazivi kanala sa istorijom slusanja; istorija prikazuje sada + najmanje 4. */
 private val MUSIC_HISTORY_NAMES = listOf("recent", "history", "istorija", "nedavno", "jump back", "played", "listen again", "continue")
@@ -35,6 +40,8 @@ class RealContentRepository(context: Context) : ContentRepository {
     private val pm = context.packageManager
     private val tv = TvProviderSource(context, LocalAdb.get(context))
     private val cinemeta = CinemetaSource()
+    private val youtube = YoutubeSource()
+    private val ytHistory = YoutubeHistory(context)
     private val origins = OriginResolver(context)
     /** Zanr po IMDb id-u (trajni kes, da se ne trazi ponovo). */
     private val genrePrefs = context.getSharedPreferences("genres", Context.MODE_PRIVATE)
@@ -98,11 +105,37 @@ class RealContentRepository(context: Context) : ContentRepository {
         // SmartTube: Subscriptions -> Novo, Recommended -> Popularno, History -> Nastavi da gledas.
         val subs = channels.firstOrNull { it.name.contains("subscr", true) } ?: channels.getOrNull(0)
         val rec = channels.firstOrNull { it.name.contains("recommend", true) && it != subs } ?: channels.firstOrNull { it != subs }
+        val ytOf = { i: ContentItem -> YoutubeSource.videoId(i) }
+        val novo = (subs?.programs.orEmpty().ifEmpty { rec?.programs.orEmpty() }).map { it.asYoutube() }
+        val recPrograms = if (subs?.programs.isNullOrEmpty()) emptyList() else rec?.programs.orEmpty().map { it.asYoutube() }
+        val local = if (settings.feedWatchNext) ytHistory.list() else emptyList()
+        val watched = (cont.map { it.asYoutube() } + local.map { YoutubeSource.item(it, yt) }).distinctBy { ytOf(it) ?: it.id }
+        val shown = HashSet<String>().apply { (novo + watched + recPrograms).forEach { i -> ytOf(i)?.let(::add) } }
+        fun fresh(list: List<YoutubeSource.Related>, max: Int) =
+            list.filter { shown.add(it.videoId) }.take(max).map { YoutubeSource.item(it, yt) }
+        // Preporuceno: slicni snimci prvih snimaka iz "Novo" (izmesani), zatim "Slicno kao" za poslednje gledane.
+        // "Slicno kao": poslednja 2 gledana; dok istorije nema, snimci iz "Novo" posle prva 3.
+        val likeSeeds = (watched + novo.drop(3)).filter { ytOf(it) != null }.distinctBy { ytOf(it) }.take(2)
+        val related = coroutineScope {
+            (novo.take(3) + likeSeeds).mapNotNull(ytOf).distinct()
+                .map { id -> async { id to runCatching { youtube.related(id) }.getOrDefault(emptyList()) } }.awaitAll().toMap()
+        }
+        val seeds = novo.take(3).mapNotNull(ytOf)
+        val mixed = buildList {
+            val lists = seeds.mapNotNull { related[it] }
+            for (i in 0 until (lists.maxOfOrNull { it.size } ?: 0)) lists.forEach { l -> l.getOrNull(i)?.let(::add) }
+        }
+        val recommended = recPrograms + fresh(mixed, 20)
+        val moreLike = likeSeeds.mapNotNull { w ->
+            val items = fresh(related[ytOf(w)].orEmpty(), 15)
+            if (items.size < 4) null else Shelf(w.title, items, yt, moreLike = true)
+        }
         MediaFeed(
-            new = subs?.programs.orEmpty().map { it.asYoutube() },
-            continueWatching = cont.distinctBy { it.launchUri ?: it.id }.map { it.asYoutube() },
-            popular = rec?.programs.orEmpty().map { it.asYoutube() },
-            channels = (channels - setOfNotNull(subs, rec)).map { ch -> Shelf(ch.name, ch.programs.map { it.asYoutube() }, yt) },
+            new = novo,
+            continueWatching = watched,
+            popular = recommended,
+            channels = moreLike + (channels - setOfNotNull(subs, rec)).filter { it.programs.isNotEmpty() }
+                .map { ch -> Shelf(ch.name, ch.programs.map { it.asYoutube() }, yt) },
         )
     }
 
@@ -177,6 +210,26 @@ class RealContentRepository(context: Context) : ContentRepository {
             playlists = other.firstOrNull()?.programs.orEmpty(),
             genres = other.drop(1).flatMap { it.programs }.take(16),
         )
+    }
+
+    override suspend fun searchMusic(query: String, settings: LauncherSettings, installed: Map<String, String>): List<SearchResult> = coroutineScope {
+        val q = query.trim()
+        if (q.length < 2) return@coroutineScope emptyList()
+        val radios = async(Dispatchers.IO) { runCatching { RadioSource.search(q) }.getOrDefault(emptyList()) }
+        val apps = (settings.musicFeedApps ?: musicCandidates(installed).toSet()).filter { it in installed && !isVideoApp(it) }
+        val content = withContext(Dispatchers.IO) {
+            (tv.watchNext(installed) + tv.channels(installed).filter { isMusic(it) }.flatMap { it.programs })
+                .filter { i -> i.launchPackage.let { it != null && it in apps } }
+                .filter { it.title.contains(q, true) || it.subtitle?.contains(q, true) == true }
+                .distinctBy { it.title.lowercase() to it.launchPackage }
+                .take(12).map { it.asMusic() }
+        }
+        // "Pusti <upit> u Spotify-u" = MEDIA_PLAY_FROM_SEARCH (aplikacija sama nadje i pusti).
+        val playIn = apps.map { pkg ->
+            val p = Providers.forPackage(pkg, installed[pkg])
+            ContentItem(id = MUSIC_SEARCH_PREFIX + pkg, title = q, type = ContentType.MUSIC, year = null, origin = p, source = p, launchPackage = pkg)
+        }
+        (content + radios.await() + playIn).map { SearchResult(it, it.source ?: it.origin) }
     }
 
     override suspend fun sources(installed: Map<String, String>): List<Provider> = withContext(Dispatchers.IO) {

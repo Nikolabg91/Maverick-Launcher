@@ -97,10 +97,15 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(start = 44.dp, top = 14.dp, bottom = 96.dp),
+                .padding(start = 36.dp, top = 14.dp),
         ) {
-            // Levo: istorija
-            Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            // Levo: istorija. Ide skoro do dna (rucica trake je na sredini, ne smeta); scroll ima unutrasnji
+            // razmak da ivice i sjaj mehurica (i wobble) ne budu odseceni.
+            Column(
+                Modifier.width(316.dp).fillMaxHeight().padding(bottom = 18.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 8.dp, end = 8.dp, bottom = 14.dp),
+            ) {
                 Label(strings.recentlyPlayed)
                 feed.nowPlaying?.let { np ->
                     MusicBubble(
@@ -122,9 +127,9 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
                     Spacer(Modifier.height(10.dp))
                 }
             }
-            Spacer(Modifier.width(26.dp))
+            Spacer(Modifier.width(10.dp))
             // Desno: playliste + zanrovi
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(bottom = 96.dp)) {
                 if (feed.playlists.isNotEmpty()) {
                     Label(strings.favoritePlaylists)
                     BubbleRow(feed.playlists, 172.dp, focusEnabled, open, if (noRecent) first else playlistsFocus)

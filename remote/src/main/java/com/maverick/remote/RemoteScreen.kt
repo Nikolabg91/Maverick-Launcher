@@ -3,6 +3,8 @@ package com.maverick.remote
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -43,10 +45,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -73,6 +71,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -238,99 +238,148 @@ private fun IconKey(icon: ImageVector, code: Int, send: (String) -> Unit, modifi
 }
 
 /**
- * D-pad: jedan veliki mehur sa cetiri tanke strelice i manjim mehurom OK u sredini.
- * Pritisnuti smer se blago osvetli (cetvrtina prstena), drzanje salje ponavljanja;
- * pustanje zatrese veliki mehur u pravcu pritiska, a OK svoj mehur.
+ * D-pad kao touchpad: jedan veliki prazan mehur. Prevlacenje = jedan pomeraj u tom smeru
+ * (zadrzan prst posle prevlacenja ponavlja), dodir = OK, drzanje u mestu = dugi OK.
+ * Dok prst vuce mehur se naginje za njim; posle prevlacenja se zatrese duz te ose, a svetla
+ * strelica odleti u smeru pomeraja. Dodir zatrese ceo mehur i pusti talas iz tacke dodira.
  */
 @Composable
 private fun DPad(send: (String) -> Unit, modifier: Modifier) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val sendNow by rememberUpdatedState(send)
-    var active by remember { mutableIntStateOf(0) }
-    var lastActive by remember { mutableIntStateOf(0) }
-    val glow by animateFloatAsState(if (active != 0) 1f else 0f, spring(stiffness = if (active != 0) 2500f else 400f), label = "dpad")
-    val outerJelly = remember { androidx.compose.animation.core.Animatable(0f) }
-    val okJelly = remember { androidx.compose.animation.core.Animatable(0f) }
-    val innerFrac = 0.37f
-    val diameter = 264.dp
+    val leanX = remember { Animatable(0f) }
+    val leanY = remember { Animatable(0f) }
+    val jelly = remember { Animatable(0f) }
+    val pulse = remember { Animatable(0f) }
+    val arrow = remember { Animatable(1f) }
+    val ring = remember { Animatable(1f) }
+    var arrowDir by remember { mutableStateOf(Offset.Zero) }
+    var ringAt by remember { mutableStateOf(Offset.Zero) }
+
+    fun dirOf(d: Offset) = if (abs(d.x) > abs(d.y)) Offset(if (d.x > 0) 1f else -1f, 0f) else Offset(0f, if (d.y > 0) 1f else -1f)
+    fun codeOf(u: Offset) = when {
+        u.x > 0 -> KeyEvent.KEYCODE_DPAD_RIGHT
+        u.x < 0 -> KeyEvent.KEYCODE_DPAD_LEFT
+        u.y > 0 -> KeyEvent.KEYCODE_DPAD_DOWN
+        else -> KeyEvent.KEYCODE_DPAD_UP
+    }
+    fun swiped(u: Offset, kick: Float) {
+        arrowDir = u
+        scope.launch { arrow.snapTo(0f); arrow.animateTo(1f, tween(460, easing = FastOutSlowInEasing)) }
+        scope.launch { jelly.wobble(if (u.x != 0f) 0.07f else -0.07f) }
+        scope.launch {
+            leanX.animateTo(u.x * kick, tween(90)); leanX.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f))
+        }
+        scope.launch {
+            leanY.animateTo(u.y * kick, tween(90)); leanY.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f))
+        }
+    }
+    fun tapped(at: Offset) {
+        ringAt = at
+        scope.launch { ring.snapTo(0f); ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing)) }
+        scope.launch { pulse.snapTo(-0.07f); pulse.animateTo(0f, spring(dampingRatio = 0.25f, stiffness = 280f)) }
+        scope.launch { jelly.wobble(0.03f) }
+    }
+
     Box(
         modifier
             .pointerInput(Unit) {
+                val slop = 26.dp.toPx()
+                val kick = 16.dp.toPx()
+                val maxLean = 10.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val r = size.width / 2f
-                    val dx = down.position.x - r
-                    val dy = down.position.y - size.height / 2f
-                    val d = hypot(dx, dy)
-                    val code = when {
-                        d > r * 1.05f -> 0
-                        d < r * innerFrac -> KeyEvent.KEYCODE_DPAD_CENTER
-                        abs(dx) > abs(dy) -> if (dx > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
-                        else -> if (dy > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
+                    val start = down.position
+                    var fired: Offset? = null
+                    var held = false
+                    // Prst miruje: dugi OK (TV prepoznaje dugi pritisak po ponavljanjima).
+                    val holdJob = scope.launch {
+                        delay(480)
+                        held = true
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        sendNow("D ${KeyEvent.KEYCODE_DPAD_CENTER}")
+                        pulse.animateTo(-0.05f, spring(stiffness = 600f))
+                        while (true) { delay(90); sendNow("R ${KeyEvent.KEYCODE_DPAD_CENTER}") }
                     }
-                    if (code == 0) return@awaitEachGesture
-                    active = code; lastActive = code
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    sendNow("D $code")
-                    val repeater: Job = scope.launch {
-                        delay(420)
-                        while (true) { sendNow("R $code"); delay(75) }
-                    }
-                    waitForUpOrCancellation()
-                    repeater.cancel()
-                    active = 0
-                    sendNow("U $code")
-                    scope.launch {
-                        when (code) {
-                            KeyEvent.KEYCODE_DPAD_CENTER -> { launch { okJelly.wobble(0.12f) }; outerJelly.wobble(0.02f) }
-                            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> outerJelly.wobble(0.045f)
-                            else -> outerJelly.wobble(-0.045f)
+                    var repeatJob: Job? = null
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val d = change.position - start
+                        if (fired == null && !held) {
+                            scope.launch {
+                                leanX.snapTo((d.x * 0.18f).coerceIn(-maxLean, maxLean))
+                                leanY.snapTo((d.y * 0.18f).coerceIn(-maxLean, maxLean))
+                            }
+                            if (d.getDistance() > slop) {
+                                holdJob.cancel()
+                                val u = dirOf(d)
+                                fired = u
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                sendNow("K ${codeOf(u)}")
+                                swiped(u, kick)
+                                repeatJob = scope.launch {
+                                    delay(600)
+                                    while (true) {
+                                        sendNow("K ${codeOf(u)}")
+                                        swiped(u, kick * 0.6f)
+                                        delay(150)
+                                    }
+                                }
+                            }
                         }
+                        change.consume()
+                    }
+                    holdJob.cancel(); repeatJob?.cancel()
+                    when {
+                        held -> {
+                            sendNow("U ${KeyEvent.KEYCODE_DPAD_CENTER}")
+                            scope.launch { pulse.animateTo(0f, spring(dampingRatio = 0.25f, stiffness = 280f)) }
+                        }
+                        fired == null -> {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            sendNow("K ${KeyEvent.KEYCODE_DPAD_CENTER}")
+                            tapped(start)
+                        }
+                    }
+                    if (fired == null) scope.launch {
+                        launch { leanX.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 300f)) }
+                        leanY.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 300f))
                     }
                 }
             }
-            .graphicsLayer { val j = outerJelly.value; scaleX = 1f + j; scaleY = 1f - j }
+            .graphicsLayer {
+                val j = jelly.value; val p = 1f + pulse.value
+                translationX = leanX.value; translationY = leanY.value
+                scaleX = p * (1f + j); scaleY = p * (1f - j)
+            }
             .bubble(CircleShape)
             .drawBehind {
-                // Osvetljen smer
-                val dir = lastActive
-                if (glow > 0.01f && dir != KeyEvent.KEYCODE_DPAD_CENTER && dir != 0) {
-                    val r = size.minDimension / 2f
-                    val line = 1.dp.toPx()
-                    val mid = when (dir) {
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> 0f
-                        KeyEvent.KEYCODE_DPAD_DOWN -> 90f
-                        KeyEvent.KEYCODE_DPAD_LEFT -> 180f
-                        else -> 270f
+                val r = size.minDimension / 2f
+                // Talas iz tacke dodira.
+                val rp = ring.value
+                if (rp < 1f) drawCircle(White.copy(alpha = 0.22f * (1f - rp)), r * (0.08f + 0.75f * rp), ringAt, style = Stroke(1.5.dp.toPx()))
+                // Strelica odleti u smeru prevlacenja, ivica na toj strani zasvetli.
+                val ap = arrow.value
+                if (ap < 1f) {
+                    val u = arrowDir
+                    val a = kotlin.math.sin(Math.PI * ap).toFloat()
+                    val tip = center + u * (r * (0.1f + 0.55f * ap))
+                    val w = 13.dp.toPx()
+                    val n = Offset(-u.y, u.x)
+                    val path = Path().apply {
+                        moveTo(tip.x - u.x * w + n.x * w, tip.y - u.y * w + n.y * w)
+                        lineTo(tip.x, tip.y)
+                        lineTo(tip.x - u.x * w - n.x * w, tip.y - u.y * w - n.y * w)
                     }
-                    val p = Path().apply {
-                        arcTo(Rect(center, r - line), mid - 45f, 90f, forceMoveTo = true)
-                        arcTo(Rect(center, r * innerFrac + line * 6), mid + 45f, -90f, forceMoveTo = false)
-                        close()
-                    }
-                    drawPath(p, White.copy(alpha = 0.07f * glow))
+                    drawPath(path, White.copy(alpha = 0.75f * a), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val mid = when { u.x > 0 -> 0f; u.y > 0 -> 90f; u.x < 0 -> 180f; else -> 270f }
+                    drawArc(White.copy(alpha = 0.35f * (1f - ap)), mid - 35f, 70f, false, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+                        topLeft = center - Offset(r - 2.dp.toPx(), r - 2.dp.toPx()), size = Size((r - 2.dp.toPx()) * 2, (r - 2.dp.toPx()) * 2))
                 }
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        val off = diameter * 0.5f * (1f + innerFrac) / 2f + 2.dp
-        fun a(code: Int) = 0.55f + 0.45f * (if (lastActive == code) glow else 0f)
-        Glyph(Icons.Rounded.KeyboardArrowUp, 30.dp, a(KeyEvent.KEYCODE_DPAD_UP), Modifier.offset(y = -off))
-        Glyph(Icons.Rounded.KeyboardArrowDown, 30.dp, a(KeyEvent.KEYCODE_DPAD_DOWN), Modifier.offset(y = off))
-        Glyph(Icons.Rounded.KeyboardArrowLeft, 30.dp, a(KeyEvent.KEYCODE_DPAD_LEFT), Modifier.offset(x = -off))
-        Glyph(Icons.Rounded.KeyboardArrowRight, 30.dp, a(KeyEvent.KEYCODE_DPAD_RIGHT), Modifier.offset(x = off))
-        val okPress = if (lastActive == KeyEvent.KEYCODE_DPAD_CENTER) glow else 0f
-        Box(
-            Modifier
-                .size(diameter * innerFrac)
-                .graphicsLayer { val j = okJelly.value; val p = 1f - 0.05f * okPress; scaleX = p * (1f + j); scaleY = p * (1f - j) }
-                .bubble(CircleShape, okPress),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText("OK", style = label(16f, FontWeight.SemiBold, alpha = a(KeyEvent.KEYCODE_DPAD_CENTER) + 0.2f, spacing = 1.6f))
-        }
-    }
+    )
 }
 
 /** Play/Pause: jedno okruglo dugme; simbol pokazuje sta ce sledeci dodir uraditi. */

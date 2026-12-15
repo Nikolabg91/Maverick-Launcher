@@ -59,8 +59,10 @@ fun MediaScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
     val shelves = buildList {
         if (feed.new.isNotEmpty()) add(Shelf(strings.shelfNew, feed.new))
         if (feed.continueWatching.isNotEmpty()) add(Shelf(strings.shelfContinue, feed.continueWatching))
-        if (feed.popular.isNotEmpty()) add(Shelf(strings.shelfPopular, feed.popular))
-        addAll(feed.channels)
+        if (feed.popular.isNotEmpty()) {
+            add(Shelf(if (state.mediaTab == MediaTab.YOUTUBE) strings.shelfRecommended else strings.shelfPopular, feed.popular))
+        }
+        feed.channels.forEach { add(if (it.moreLike) it.copy(title = "${strings.moreLike}: ${it.title}") else it) }
     }
     RestoreFocus(firstCard, focusEnabled, shelves.isNotEmpty())
 

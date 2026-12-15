@@ -14,8 +14,10 @@ data class RStrings(
     val search: String,
     val scopeMedia: String,
     val scopeTube: String,
+    val scopeMusic: String,
     val hintMedia: String,
     val hintTube: String,
+    val hintMusic: String,
     val searching: String,
     val noResults: String,
     val rescan: String,
@@ -26,16 +28,16 @@ data class RStrings(
         val SR = RStrings(
             tv = "TV", cinema = "BIOSKOP", music = "MUZIKA", search = "PRETRAGA",
             movies = "FILMOVI", series = "SERIJE", tube = "TUBE", recent = "ISTORIJA", playlists = "PLEJLISTE", genres = "ŽANROVI",
-            scopeMedia = "FILMOVI I SERIJE", scopeTube = "TUBE",
-            hintMedia = "Film ili serija", hintTube = "Pretraži YouTube",
+            scopeMedia = "BIOSKOP", scopeTube = "TUBE", scopeMusic = "MUZIKA",
+            hintMedia = "Film ili serija", hintTube = "Pretraži YouTube", hintMusic = "Pesma, izvođač ili radio",
             searching = "Tražim…", noResults = "Nema rezultata",
             rescan = "Skeniraj kod ponovo", disconnect = "Prekini vezu", rescanNeeded = "Skeniraj kod ponovo",
         )
         val EN = RStrings(
             tv = "TV", cinema = "CINEMA", music = "MUSIC", search = "SEARCH",
             movies = "MOVIES", series = "SERIES", tube = "TUBE", recent = "HISTORY", playlists = "PLAYLISTS", genres = "GENRES",
-            scopeMedia = "MOVIES & SERIES", scopeTube = "TUBE",
-            hintMedia = "Movie or series", hintTube = "Search YouTube",
+            scopeMedia = "CINEMA", scopeTube = "TUBE", scopeMusic = "MUSIC",
+            hintMedia = "Movie or series", hintTube = "Search YouTube", hintMusic = "Song, artist or radio",
             searching = "Searching…", noResults = "No results",
             rescan = "Scan code again", disconnect = "Disconnect", rescanNeeded = "Scan the code again",
         )

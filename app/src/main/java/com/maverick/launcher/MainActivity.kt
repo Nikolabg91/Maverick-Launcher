@@ -31,6 +31,9 @@ import com.maverick.launcher.data.Provider
 import com.maverick.launcher.data.Providers
 import com.maverick.launcher.data.TvProviderSource
 import com.maverick.launcher.data.YOUTUBE_SEARCH_ID
+import com.maverick.launcher.data.MUSIC_SEARCH_PREFIX
+import com.maverick.launcher.data.RadioPlayer
+import com.maverick.launcher.data.isRadio
 import com.maverick.launcher.ui.LauncherActions
 import com.maverick.launcher.ui.LauncherApp
 import com.maverick.launcher.ui.LauncherUiState
@@ -251,8 +254,24 @@ class MainActivity : ComponentActivity() {
                 "recent", "playlists", "genres" -> viewModel.remoteMusicJump(a.section)
                 "optimize" -> optimizeNow()
             }
-            is com.maverick.launcher.remote.RemoteAction.OpenResult ->
-                viewModel.searchResults.value.firstOrNull { "${it.item.id}-${it.source.id}" == a.key }?.let { openContent(it.item, it.source) }
+            is com.maverick.launcher.remote.RemoteAction.OpenResult -> {
+                val r = viewModel.searchResults.value.firstOrNull { "${it.item.id}-${it.source.id}" == a.key } ?: return
+                when {
+                    r.item.isRadio() -> viewModel.playRadio(r.item)
+                    r.item.type == com.maverick.launcher.data.ContentType.MUSIC -> {
+                        openContent(r.item, r.source)
+                        // Muzika svira u pozadini, launcher se vraca na ekran Muzika.
+                        lifecycleScope.launch {
+                            kotlinx.coroutines.delay(3500)
+                            if (stopped) {
+                                pendingAction = com.maverick.launcher.remote.RemoteAction.Open("music")
+                                com.maverick.launcher.remote.RemoteServer.pressHome()
+                            } else viewModel.openScreen(com.maverick.launcher.ui.Screen.MUSIC)
+                        }
+                    }
+                    else -> openContent(r.item, r.source)
+                }
+            }
         }
     }
 
@@ -303,6 +322,15 @@ class MainActivity : ComponentActivity() {
                 if (event.action == KeyEvent.ACTION_UP) viewModel.toggleDock()
                 return true
             }
+            // Play/Pause dok radio svira u launcheru.
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> if (RadioPlayer.playing.value != null) {
+                if (event.action == KeyEvent.ACTION_UP) RadioPlayer.toggle()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_STOP -> if (RadioPlayer.playing.value != null) {
+                if (event.action == KeyEvent.ACTION_UP) RadioPlayer.stop()
+                return true
+            }
             // Esc (tastatura) radi kao Back: zatvara dock / ide nivo gore.
             KeyEvent.KEYCODE_ESCAPE -> {
                 if (event.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
@@ -323,10 +351,61 @@ class MainActivity : ComponentActivity() {
      */
     private fun openContent(item: ContentItem, source: Provider?) {
         val pkg = item.launchPackage ?: (source ?: item.source)?.packageNames?.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null || packageManager.getLeanbackLaunchIntentForPackage(it) != null }
-        viewModel.launchGuarded(pkg) { openContentNow(item, source) }
+        if (item.origin == Providers.YOUTUBE && item.id != YOUTUBE_SEARCH_ID) ytHistory.add(item)
+        val music = item.type == com.maverick.launcher.data.ContentType.MUSIC && !item.isRadio() && !item.id.startsWith(MUSIC_SEARCH_PREFIX)
+        viewModel.launchGuarded(pkg) { if (music) playMusic(item, source) else openContentNow(item, source) }
+    }
+
+    private val ytHistory by lazy { com.maverick.launcher.data.YoutubeHistory(this) }
+
+    /**
+     * Muzika bez ulaska u aplikaciju: prvo u pozadini preko MediaSession-a aplikacije; ako ga ne dozvoli,
+     * otvori stavku i vrati launcher (Muzika) cim zvuk krene.
+     */
+    private fun playMusic(item: ContentItem, source: Provider?) {
+        RadioPlayer.stop()
+        lifecycleScope.launch {
+            if (com.maverick.launcher.data.BackgroundPlay.tryPlay(this@MainActivity, item)) {
+                viewModel.openScreen(com.maverick.launcher.ui.Screen.MUSIC)
+                return@launch
+            }
+            openContentNow(item, source)
+            com.maverick.launcher.data.BackgroundPlay.waitForAudio(this@MainActivity)
+            bringLauncherBack()
+        }
+    }
+
+    /** Vrati launcher na ekran Muzika posle pokretanja muzike u drugoj aplikaciji. */
+    private fun bringLauncherBack() {
+        if (!stopped) { viewModel.openScreen(com.maverick.launcher.ui.Screen.MUSIC); return }
+        viewModel.openScreen(com.maverick.launcher.ui.Screen.MUSIC)
+        // Iz pozadine aktivnost ne moze sama da se pokrene: preko lokalnog ADB-a (kao HOME sa telefona),
+        // a ako to ne uspe, obican startActivity (radi kad je Maverick podrazumevani launcher).
+        lifecycleScope.launch {
+            val ok = com.maverick.launcher.data.LocalAdb.get(this@MainActivity)
+                .shellOrNull("am start -n $packageName/.MainActivity --activity-no-animation") != null
+            if (!ok) runCatching {
+                startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            }
+        }
     }
 
     private fun openContentNow(item: ContentItem, source: Provider?) {
+        if (item.isRadio()) {
+            if (RadioPlayer.playing.value?.id == item.id) RadioPlayer.stop() else viewModel.playRadio(item)
+            return
+        }
+        if (item.id.startsWith(MUSIC_SEARCH_PREFIX)) {
+            // Aplikacija sama nadje i pusti upit (kao "pusti X na Spotify-u" preko Asistenta).
+            RadioPlayer.stop()
+            val play = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                .setPackage(item.launchPackage)
+                .putExtra(android.app.SearchManager.QUERY, item.title)
+                .putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            if (!tryStart(play)) item.source?.let { launchProviderIfInstalled(it) }
+            return
+        }
+        if (item.type == com.maverick.launcher.data.ContentType.MUSIC) RadioPlayer.stop()
         // YouTube video, a korisnik je izabrao drugu aplikaciju za YouTube -> otvori isti video u njoj.
         val ytApp = viewModel.settings.value.youtubeApp
         if (ytApp != null && item.origin == Providers.YOUTUBE && item.launchPackage != ytApp) {

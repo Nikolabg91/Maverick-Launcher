@@ -15,25 +15,27 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 - Neutral focus everywhere: a brighter white rim and a soft grey glow, no coloured highlights.
 - Frosted-glass clock at the far right of the top bar, next to the settings gear and the QR (phone remote) button.
 - **Bioskop (Cinema)** – Movies / Series / Tube tabs:
-  - New, Continue watching (Android TV *Watch Next*), Popular, and the preview channels of your installed apps (Netflix, Stremio, SmartTube…).
+  - New, Continue watching (Android TV *Watch Next*), Popular, and the preview channels of your installed apps (Netflix, Stremio, SmartTube…);
+  - Tube adds *Recommended* and *More like: …* shelves of related YouTube videos (no account or API key).
   - Genre labels and an origin-service badge on every banner.
 - **Search** across the catalog and your apps, with a "search on YouTube" shortcut.
-- **Music** – history, playlists and new releases from your music apps' channels.
+- **Music** – history (now playing + at least 4), playlists and new releases from your music apps' channels; a chosen song starts in the background when the app allows it, otherwise Maverick returns as soon as it plays.
 - **Dock** on every screen (MENU, Home or D-pad down):
   - long-press OK on an app → app info, choose icon, remove, or **move** it left/right;
   - configurable buttons and size, icon-pack support (ADW/Nova);
   - opening animation: off, *Balloon* (inflate) or *Swirl* (a calm white portal that stretches into the dock);
   - the home menu lifts and shrinks so the open dock never covers it.
 - **Phone remote ("Maverick daljinski")** – scan the QR code on the TV and the phone becomes a remote:
-  - D-pad, OK, Back, Home, Menu, previous/next, a sliding play/pause toggle and a volume slider, with haptics;
-  - header shows the Wi-Fi network (SSID) and the TV name; reconnects by itself after the phone is unlocked;
-  - **Search** slides the remote up into a search screen with a *Movies/Series | Tube* switch: the query appears live in the TV search, *Tube* shows only YouTube results, and *Search* moves the TV focus to the first result.
+  - section bubbles (TV / Bioskop / Muzika and their tabs), a **touchpad D-pad** (swipe to move, tap = OK, hold = long OK), Back, Home, play/pause and a volume line, with haptics and jelly wobble;
+  - header shows the TV name and an Optimize button; reconnects by itself after the phone is unlocked;
+  - **Search** with *Bioskop | Tube | Muzika* scopes: the query appears live on the TV and the results are listed on the phone too (tap one to play it). Music search also finds internet radio stations, which play inside the launcher.
+- **12 interface languages**: Serbian, English and 10 fun ones (Pirate, Yoda, Klingon, Medieval, Robot, Caveman, Swedish Chef, Leetspeak, Valley Girl, Shakespeare).
 - **Profiles** with their own settings, plus a **4-digit PIN app lock**.
 - **Step-by-step setup**, every step is a separate button in *Settings → General → Launcher* (nothing runs automatically):
   - check ADB access, make Maverick the default launcher, turn the stock launcher off/on, turn off other launchers' accessibility services;
   - the previous state is remembered and everything can be reverted with one button.
 - **Gentle auto-optimization** – when memory is low it clears only cached background processes, at most every 30 minutes; no apps are force-stopped.
-- Free data sources only, no API keys: Cinemeta, TVmaze, Wikidata and the Android TV provider.
+- Free data sources only, no API keys: Cinemeta, TVmaze, Wikidata, radio-browser.info, YouTube's public web data and the Android TV provider.
 
 ## Screenshots
 
@@ -56,24 +58,24 @@ A custom **Android TV home screen** built with Kotlin and Jetpack Compose for TV
 
 **Phone remote**
 
-| | |
-|---|---|
-| <img src="screenshots/30_daljinski.png" width="300"> | <img src="screenshots/31_daljinski_pretraga.png" width="300"> |
-| Remote | Search (Movies/Series · Tube) |
+| | | |
+|---|---|---|
+| <img src="screenshots/30_daljinski.png" width="260"> | <img src="screenshots/32_daljinski_sekcije.png" width="260"> | <img src="screenshots/31_daljinski_pretraga.png" width="260"> |
+| Remote (touchpad) | Section bubbles | Search (Bioskop · Tube · Muzika) |
 
 ## Install
 
-1. Download [`Maverick-Launcher-v0.2.0.apk`](releases/Maverick-Launcher-v0.2.0.apk) from the [`releases/`](releases) folder (open it and press *Download raw file*), or build it yourself (see below). What's new: [`releases/CHANGELOG.md`](releases/CHANGELOG.md).
+1. Download [`Maverick-Launcher-v0.3.0.apk`](releases/Maverick-Launcher-v0.3.0.apk) from the [`releases/`](releases) folder (open it and press *Download raw file*), or build it yourself (see below). What's new: [`releases/CHANGELOG.md`](releases/CHANGELOG.md).
 2. Install it on the TV:
    ```bash
    adb connect <tv-ip>:5555
-   adb install -r Maverick-Launcher-v0.2.0.apk
+   adb install -r Maverick-Launcher-v0.3.0.apk
    ```
 3. Press Home and pick **Maverick**, or go through the steps in *Settings → General → Launcher*.
 
 Phone remote:
 
-1. Install [`Maverick-Daljinski-v0.2.0.apk`](releases/Maverick-Daljinski-v0.2.0.apk) on an Android phone (8.0+), on the same Wi-Fi as the TV.
+1. Install [`Maverick-Daljinski-v0.3.0.apk`](releases/Maverick-Daljinski-v0.3.0.apk) on an Android phone (8.0+), on the same Wi-Fi as the TV.
 2. On the TV press the **QR** button in the top bar and scan the code with the app.
 3. If the TV asks *"Allow USB/network debugging?"*, choose *Always allow* – the launcher uses its own local ADB to send the keys, so the remote works in every app.
 
