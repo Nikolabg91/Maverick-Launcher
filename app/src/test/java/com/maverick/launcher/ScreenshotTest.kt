@@ -51,13 +51,13 @@ import com.maverick.launcher.ui.theme.MaverickTheme
 import org.junit.Rule
 import org.junit.Test
 
-/** Renderuje ekrane na JVM-u (bez emulatora). `./gradlew recordPaparazziDebug` -> app/src/test/snapshots/images */
+/** Renders the screens on the JVM (no emulator). `./gradlew recordPaparazziDebug` -> app/src/test/snapshots/images */
 class ScreenshotTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig(
-            // 960x540 px po delu (ispod Paparazzi limita od 1000 px), 4 dela = 1920x1080.
+            // 960x540 px per tile (below Paparazzi's 1000 px limit), 4 tiles = 1920x1080.
             screenWidth = 960,
             screenHeight = 540,
             xdpi = 320,
@@ -79,7 +79,7 @@ class ScreenshotTest {
 
     private val apps by lazy {
         listOf(
-        // Izmisljene aplikacije (javne slike bez pravih brendova), iste kao DemoProviders.
+        // Made-up apps (public screenshots without real brands), same as DemoProviders.
         "ViewTube" to 0xFFE53935, "FlixWave" to 0xFFD7263D, "Streamly" to 0xFF7B5BF5,
         "Orbit+" to 0xFF2D6CDF, "KablTV" to 0xFF00A0DF, "Wavelet" to 0xFF1DB98A,
         ).map { (name, color) -> fakeApp(name, color.toInt()) }
@@ -91,9 +91,10 @@ class ScreenshotTest {
         weather = Weather(temperature = 8, code = 3, city = ""),
         network = NetworkStatus.WIFI,
         bluetooth = BluetoothStatus.ON,
-        settings = LauncherSettings(),
-        profiles = listOf(Profile("a", "Profil"), Profile("b", "Deca")),
+        settings = LauncherSettings(language = Language.EN),
+        profiles = listOf(Profile("a", "Alex"), Profile("b", "Kids")),
         activeProfileId = "a",
+        update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", upToDate = true),
         )
     }
 
@@ -128,12 +129,12 @@ class ScreenshotTest {
             system = SystemState(
                 isDefaultLauncher = false,
                 accessibilityEnabled = true,
-                launchers = listOf(HomeApp("com.example.launcher", "Drugi launcher", ComponentName("a", "b"))),
+                launchers = listOf(HomeApp("com.example.launcher", "Another launcher", ComponentName("a", "b"))),
                 stockLaunchers = listOf(
-                    StockLauncher("demo.stock.home", "Fabrički početni ekran", true),
-                    StockLauncher("demo.stock.classic", "Klasični TV početni ekran", false),
+                    StockLauncher("demo.stock.home", "Stock home screen", true),
+                    StockLauncher("demo.stock.classic", "Classic TV home", false),
                 ),
-                previousHomeLabel = "Drugi launcher",
+                previousHomeLabel = "Another launcher",
                 adbAvailable = true,
             ),
         ),
@@ -146,7 +147,7 @@ class ScreenshotTest {
     fun settingsApps() = shot(base.copy(screen = Screen.SET_APPS, sources = runBlocking { demo.sources(emptyMap()) }))
 
     @Test
-    fun homeNoProfile() = shot(base.copy(profiles = emptyList(), activeProfileId = "default", settings = LauncherSettings(gradient = GradientPreset.MIDNIGHT)))
+    fun homeNoProfile() = shot(base.copy(profiles = emptyList(), activeProfileId = "default", settings = LauncherSettings(language = Language.EN, gradient = GradientPreset.MIDNIGHT)))
 
     @Test
     fun settingsProfile() = shot(base.copy(screen = Screen.SET_PROFILE))
@@ -162,24 +163,24 @@ class ScreenshotTest {
         base.copy(
             screen = Screen.SET_APPS,
             device = com.maverick.launcher.data.DeviceState(pinHash = "x", lockedApps = setOf("flixwave")),
-            settings = LauncherSettings(tvApp = "kabltv"),
+            settings = LauncherSettings(language = Language.EN, tvApp = "kabltv"),
         ),
     )
 
     @Test
-    fun homeSlider() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
+    fun homeSlider() = shot(base.copy(settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
 
     
     
     
     @Test
-    fun settingsSlideBar() = shot(base.copy(screen = Screen.SETTINGS, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
+    fun settingsSlideBar() = shot(base.copy(screen = Screen.SETTINGS, settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
 
     @Test
-    fun dockSlider() = shot(base.copy(dockVisible = true, settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
+    fun dockSlider() = shot(base.copy(dockVisible = true, settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.SLIDER)))
 
     @Test
-    fun dockSwirl() = shot(base.copy(dockVisible = true, settings = LauncherSettings(dock = com.maverick.launcher.data.DockSettings(animation = com.maverick.launcher.data.DockAnimation.SWIRL))), preview = 0.4f)
+    fun dockSwirl() = shot(base.copy(dockVisible = true, settings = LauncherSettings(language = Language.EN, dock = com.maverick.launcher.data.DockSettings(animation = com.maverick.launcher.data.DockAnimation.SWIRL))), preview = 0.4f)
 
     @Test
     fun remoteQr() = shot(base.copy(showRemoteQr = true))
@@ -188,21 +189,56 @@ class ScreenshotTest {
     fun bubblesDroplet() = shot(base, preview = 0.42f)
 
     @Test
-    fun homeBigBubble() = shot(base.copy(settings = LauncherSettings(homeLayout = com.maverick.launcher.data.HomeLayout.BLOB)))
+    fun homeBigBubble() = shot(base.copy(settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.BLOB)))
 
     @Test
     fun musicSources() = shot(base.copy(apps = apps + listOf(fakeApp("Melodia", 0xFFA238FF.toInt()), fakeApp("TuneBox", 0xFFFF7043.toInt())),
         musicSourcePicker = com.maverick.launcher.ui.MusicSourcePicker(listOf("wavelet", "melodia", "tunebox"), setOf("wavelet", "melodia"), true)))
 
     @Test
-    fun homeEnglish() = shot(base, Language.EN)
+    fun homeSerbian() = shot(base.copy(settings = base.settings.copy(language = Language.SR)), Language.SR)
+
+    @Test
+    fun settingsSound() = shot(
+        base.copy(
+            screen = Screen.SET_GENERAL,
+            device = com.maverick.launcher.data.DeviceState(audioOutput = com.maverick.launcher.data.AudioControl.AUTO),
+            audio = com.maverick.launcher.data.AudioState(
+                loaded = true,
+                outputs = listOf(
+                    com.maverick.launcher.data.AudioPcm("PCH", 0, 0, "ALC269 Analog"),
+                    com.maverick.launcher.data.AudioPcm("PCH", 0, 3, "HDMI 0"),
+                    com.maverick.launcher.data.AudioPcm("PCH", 0, 7, "HDMI 1"),
+                    com.maverick.launcher.data.AudioPcm("PCH", 0, 8, "HDMI 2"),
+                ),
+                active = com.maverick.launcher.data.AudioPcm("PCH", 0, 3, "HDMI 0"),
+                monitor = "TV",
+                volume = 9,
+                maxVolume = 15,
+            ),
+        ),
+        section = "sound",
+    )
+
+    private val newVersion = com.maverick.launcher.data.UpdateInfo(
+        6, "0.5.0", "", "New home themes and a faster Cinema feed.",
+    )
+
+    @Test
+    fun settingsUpdate() = shot(
+        base.copy(screen = Screen.SET_GENERAL, update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)),
+        section = "update",
+    )
+
+    @Test
+    fun updateDialog() = shot(base.copy(update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)))
 
     /**
-     * Paparazzi svaku sliku smanji na najvise 1000 px, pa ekran 1920x1080 (960x540 dp)
-     * renderujemo u 4 dela i spajamo ih skriptom tools/stitch_screenshots.py.
+     * Paparazzi scales every image down to at most 1000 px, so the 1920x1080 screen (960x540 dp)
+     * is rendered as 4 tiles and stitched by tools/stitch_screenshots.py.
      */
-    private fun shot(input: LauncherUiState, language: Language = Language.SR, preview: Float? = null) {
-        // Javne slike: bez lokacije (grada) u gornjoj traci.
+    private fun shot(input: LauncherUiState, language: Language = Language.EN, preview: Float? = null, section: String? = null) {
+        // Public screenshots: no location (city) in the top bar.
         val state = input.copy(settings = input.settings.copy(status = input.settings.status.copy(location = false)))
         for (row in 0..1) for (col in 0..1) {
             paparazzi.snapshot(name = "r${row}c$col") {
@@ -219,7 +255,9 @@ class ScreenshotTest {
                         ) {
                             CompositionLocalProvider(LocalStrings provides Strings.of(language)) {
                                 CompositionLocalProvider(com.maverick.launcher.ui.components.LocalAnimPreview provides preview) {
-                                    MaverickTheme { LauncherApp(state = state, actions = LauncherActions()) }
+                                    CompositionLocalProvider(com.maverick.launcher.ui.screens.settings.LocalPreviewSection provides section) {
+                                        MaverickTheme { LauncherApp(state = state, actions = LauncherActions()) }
+                                    }
                                 }
                             }
                         }

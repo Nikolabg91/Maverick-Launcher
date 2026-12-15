@@ -187,8 +187,10 @@ fun typeLabel(type: ContentType, strings: Strings): String = when (type) {
 @Composable
 fun OriginBadge(provider: Provider, modifier: Modifier = Modifier, small: Boolean = false) {
     if (provider.badge.isEmpty()) return
+    // "Cinema" (theatrical release) follows the UI language; other badges are brand names.
+    val text = if (provider.id == "cinema") com.maverick.launcher.ui.i18n.LocalStrings.current.cinema.uppercase() else provider.badge
     Text(
-        text = provider.badge,
+        text = text,
         color = Color(provider.textColor),
         fontWeight = FontWeight.Black,
         fontSize = if (small) 9.sp else 12.sp,

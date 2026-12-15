@@ -442,7 +442,7 @@ class MainActivity : ComponentActivity() {
         for (provider in listOfNotNull(target) + item.availableOn + listOfNotNull(item.origin.takeIf { it != Providers.CINEMA })) {
             if (launchProviderIfInstalled(provider)) return
         }
-        toast("${target?.name ?: item.origin.name} nije instaliran na ovom uređaju")
+        toast(notInstalled(target?.name ?: item.origin.name))
     }
 
     private fun launchProvider(provider: Provider) {
@@ -451,7 +451,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchProviderNow(provider: Provider) {
-        if (!launchProviderIfInstalled(provider)) toast("${provider.name} nije instaliran na ovom uređaju")
+        if (!launchProviderIfInstalled(provider)) toast(notInstalled(provider.name))
     }
 
     private fun launchProviderIfInstalled(provider: Provider): Boolean {
@@ -491,7 +491,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start(intent: Intent) {
-        if (!tryStart(intent)) toast("Nije podržano na ovom uređaju")
+        if (!tryStart(intent)) toast(if (serbian) "Nije podržano na ovom uređaju" else "Not supported on this device")
     }
 
     private fun tryStart(intent: Intent): Boolean = try {
@@ -503,6 +503,8 @@ class MainActivity : ComponentActivity() {
         false
     }
 
+    private val serbian get() = viewModel.settings.value.language == com.maverick.launcher.data.Language.SR
+    private fun notInstalled(app: String) = if (serbian) "$app nije instaliran na ovom uređaju" else "$app is not installed on this device"
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }
 

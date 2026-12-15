@@ -32,7 +32,7 @@ data class UpdateState(
  * (silent, the system restarts the Home app); without ADB the system installer asks for confirmation.
  */
 object Updater {
-    private const val GITHUB = "https://raw.githubusercontent.com/Nikolabg91/Maverick-Launcher/main/releases/"
+    private const val GITHUB = "https://raw.githubusercontent.com/Nikolabg91/Maverick-System/main/releases/"
 
     /** Testing a release before it is pushed: `setprop debug.maverick.update_base http://pc:8000/` (gone after reboot). */
     private val BASE: String

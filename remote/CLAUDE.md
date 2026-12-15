@@ -6,7 +6,7 @@ Development of the remote happens in its own chat; launcher work stays in the ot
 ## Build / check
 - Release APK: `./gradlew :remote:assembleRelease --no-daemon` → `remote/build/outputs/apk/release/remote-release.apk`, then copy to `../Android Daljinski/Maverick-Daljinski.apk` (that is the file the user installs on the phone).
 - Previews (Paparazzi, JVM, no emulator): `./gradlew :remote:recordPaparazziDebug --no-daemon` → `remote/src/test/snapshots/images/` (tracked in git). Tests in `remote/src/test/.../RemoteShots.kt` (400x820 dp, `Tv` with fake data — no real names/IPs).
-- Bump `versionCode`/`versionName` in `remote/build.gradle.kts` for a release; note it in `releases/CHANGELOG.md` and put the APK in `releases/Maverick-Daljinski-vX.Y.Z.apk` (only when the user asks for a release).
+- Bump `versionCode`/`versionName` in `remote/build.gradle.kts` for a release; note it in `releases/CHANGELOG.md` and put the APK in `releases/Maverick-Remote-vX.Y.Z.apk` (only when the user asks for a release).
 - Phone install: the user installs the APK themselves (no phone on adb unless they say so).
 
 ## Files (`remote/src/main/java/com/maverick/remote/`)

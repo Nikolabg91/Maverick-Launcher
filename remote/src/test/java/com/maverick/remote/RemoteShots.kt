@@ -20,32 +20,32 @@ class RemoteShots {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) { content() }
     }
 
-    private val tv = Tv("10.0.0.20", 8642, "x", "Dnevna soba TV", "Kucna mreza")
+    private val tv = Tv("10.0.0.20", 8642, "x", "Living Room TV", "Home Wi-Fi")
 
     @Test
     fun remote() = shot {
         Box(Modifier.fillMaxSize().remoteBackground()) {
-            RemoteScreen(tv, Link.CONNECTED, 0.45f, "sr", {}, {}, {}, {})
+            RemoteScreen(tv, Link.CONNECTED, 0.45f, "en", {}, {}, {}, {})
         }
     }
 
     @Test
     fun keyboard() = shot {
-        Box(Modifier.fillMaxSize().remoteBackground()) { KeyboardScreen(tv, "sr", Results(), {}, {}, {}) }
+        Box(Modifier.fillMaxSize().remoteBackground()) { KeyboardScreen(tv, "en", Results(), {}, {}, {}) }
     }
 
     @Test
     fun results() = shot {
         val items = listOf(
             // Izmisljeni naslovi i servisi (javne slike bez pravih brendova).
-            TvResult("1", "Desert Crown: Part Two", "2024 · Naučna fantastika", "Streamly", null),
-            TvResult("2", "Desert Crown", "2021 · Naučna fantastika", "Streamly", null),
-            TvResult("3", "Desert Planet", "1984 · Avantura", "FlixWave", null),
-            TvResult("4", "Desert Crown: Prophecy", "2024 · Serija", "Nova Play", null),
-            TvResult("5", "Pretraži „Desert“ na ViewTube-u", "", "TubeBox", null),
+            TvResult("1", "Desert Crown: Part Two", "2024 · Sci-fi", "Streamly", null),
+            TvResult("2", "Desert Crown", "2021 · Sci-fi", "Streamly", null),
+            TvResult("3", "Desert Planet", "1984 · Adventure", "FlixWave", null),
+            TvResult("4", "Desert Crown: Prophecy", "2024 · Series", "Nova Play", null),
+            TvResult("5", "Search “Desert” on ViewTube", "", "TubeBox", null),
         )
         Box(Modifier.fillMaxSize().remoteBackground()) {
-            KeyboardScreen(tv, "sr", Results("Desert", false, items), {}, {}, {}, initialQuery = "Desert")
+            KeyboardScreen(tv, "en", Results("Desert", false, items), {}, {}, {}, initialQuery = "Desert")
         }
     }
 
@@ -53,18 +53,18 @@ class RemoteShots {
     fun subSections() = shot {
         Box(Modifier.fillMaxSize().remoteBackground()) {
             androidx.compose.foundation.layout.Column {
-                SectionBubbles(RStrings.SR, Sections.MAIN, {}, {})
-                SectionBubbles(RStrings.SR, Sections.CINEMA, {}, {})
-                SectionBubbles(RStrings.SR, Sections.MUSIC, {}, {})
+                SectionBubbles(RStrings.EN, Sections.MAIN, {}, {})
+                SectionBubbles(RStrings.EN, Sections.CINEMA, {}, {})
                 SectionBubbles(RStrings.EN, Sections.MUSIC, {}, {})
+                SectionBubbles(RStrings.SR, Sections.MAIN, {}, {})
             }
         }
     }
 
     @Test
-    fun remoteEnglish() = shot {
+    fun remoteSerbian() = shot {
         Box(Modifier.fillMaxSize().remoteBackground()) {
-            RemoteScreen(tv, Link.CONNECTED, 0.45f, "en", {}, {}, {}, {})
+            RemoteScreen(tv, Link.CONNECTED, 0.45f, "sr", {}, {}, {}, {})
         }
     }
 }

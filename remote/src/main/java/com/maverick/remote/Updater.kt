@@ -52,7 +52,7 @@ import java.net.URL
  * the first time Android asks to allow installs from Maverick daljinski).
  */
 object RemoteUpdater {
-    private const val BASE = "https://raw.githubusercontent.com/Nikolabg91/Maverick-Launcher/main/releases/"
+    private const val BASE = "https://raw.githubusercontent.com/Nikolabg91/Maverick-System/main/releases/"
 
     data class Info(val code: Long, val name: String, val url: String, val notes: String)
 

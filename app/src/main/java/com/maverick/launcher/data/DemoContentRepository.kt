@@ -59,7 +59,7 @@ class DemoContentRepository : ContentRepository {
             new = items.filter { it.isNew },
             continueWatching = items.filter { it.progress != null },
             popular = items.filter { it.isPopular },
-            channels = if (tab == MediaTab.MOVIES) listOf(Shelf("KablTV • Preporuka", CHANNEL_ITEMS, KABL)) else emptyList(),
+            channels = if (tab == MediaTab.MOVIES) listOf(Shelf("KablTV • Picks", CHANNEL_ITEMS, KABL)) else emptyList(),
         )
     }
 
@@ -77,22 +77,22 @@ class DemoContentRepository : ContentRepository {
         recent = listOf(
             music("r1", "Night Circuit", "Pulse Unit", WAVELET, 0xFF1A1A1A, 0xFFB0B0B0),
             music("r2", "Paper Moon", "The Origami Band", MELODIA, 0xFF2A3A1A, 0xFFA0C060),
-            music("r3", "Jutarnji program", "Gradski radio", RADIOLOOP, 0xFF0E2A3A, 0xFF60B0D0),
+            music("r3", "Morning Show", "City Radio", RADIOLOOP, 0xFF0E2A3A, 0xFF60B0D0),
             music("r4", "Quiet Signals", "North Bloom", WAVELET, 0xFF1A2430, 0xFFC0D0E0),
         ),
         playlists = listOf(
-            music("p1", "Noćna vožnja", "Playlista", WAVELET, 0xFF140A2A, 0xFFE0407A),
-            music("p2", "Relax & Chill", "Playlista", MELODIA, 0xFF1A2A3A, 0xFFE0B090),
-            music("p3", "Retro Synth", "Playlista", WAVELET, 0xFF2A0A3A, 0xFFFF8A3C),
-            music("p4", "Rock klasici", "Playlista", MELODIA, 0xFF2A1A0E, 0xFFD08040),
-            music("p5", "Radio Talas", "Uživo", RADIOLOOP, 0xFF0A2A2A, 0xFF40D0C0),
+            music("p1", "Night Drive", "Playlist", WAVELET, 0xFF140A2A, 0xFFE0407A),
+            music("p2", "Relax & Chill", "Playlist", MELODIA, 0xFF1A2A3A, 0xFFE0B090),
+            music("p3", "Retro Synth", "Playlist", WAVELET, 0xFF2A0A3A, 0xFFFF8A3C),
+            music("p4", "Rock Classics", "Playlist", MELODIA, 0xFF2A1A0E, 0xFFD08040),
+            music("p5", "Radio Wave", "Live", RADIOLOOP, 0xFF0A2A2A, 0xFF40D0C0),
         ),
         genres = listOf(
-            music("g1", "Electronic", "Novo", WAVELET, 0xFF0A1A3A, 0xFF6080FF),
-            music("g2", "Hip-Hop", "Novo", MELODIA, 0xFF3A1A0A, 0xFFFF9040),
-            music("g3", "Rock & Indie", "Novo", WAVELET, 0xFF1A0E0E, 0xFFC04040),
-            music("g4", "Pop", "Novo", MELODIA, 0xFF3A0A2A, 0xFFFF60B0),
-            music("g5", "Jazz", "Uživo", RADIOLOOP, 0xFF0E2A1A, 0xFF60C090),
+            music("g1", "Electronic", "New", WAVELET, 0xFF0A1A3A, 0xFF6080FF),
+            music("g2", "Hip-Hop", "New", MELODIA, 0xFF3A1A0A, 0xFFFF9040),
+            music("g3", "Rock & Indie", "New", WAVELET, 0xFF1A0E0E, 0xFFC04040),
+            music("g4", "Pop", "New", MELODIA, 0xFF3A0A2A, 0xFFFF60B0),
+            music("g5", "Jazz", "Live", RADIOLOOP, 0xFF0E2A1A, 0xFF60C090),
         ),
     )
 
@@ -110,9 +110,9 @@ class DemoContentRepository : ContentRepository {
         )
 
         val CHANNEL_ITEMS = listOf(
-            item("ch1", "Kanal 1 — Vesti", VIDEO, 2025, KABL, listOf(KABL), 0xFF0E1A3A, 0xFF4070C0, subtitle = "Uživo"),
-            item("ch2", "Sport 1 HD", VIDEO, 2025, KABL, listOf(KABL), 0xFF0A2A1A, 0xFF40C070, subtitle = "Uživo"),
-            item("ch3", "Film kanal — Premijera", VIDEO, 2025, KABL, listOf(KABL), 0xFF2A0A0A, 0xFFC04040, subtitle = "20:00"),
+            item("ch1", "Channel 1 — News", VIDEO, 2025, KABL, listOf(KABL), 0xFF0E1A3A, 0xFF4070C0, subtitle = "Live"),
+            item("ch2", "Sport 1 HD", VIDEO, 2025, KABL, listOf(KABL), 0xFF0A2A1A, 0xFF40C070, subtitle = "Live"),
+            item("ch3", "Movie Channel — Premiere", VIDEO, 2025, KABL, listOf(KABL), 0xFF2A0A0A, 0xFFC04040, subtitle = "20:00"),
         )
 
         val ITEMS = listOf(
@@ -139,13 +139,13 @@ class DemoContentRepository : ContentRepository {
             item("slow-horses", "Quiet Spies", SERIES, 2022, PRISM, listOf(STREAMLY, PRISM), 0xFF1F1F1A, 0xFF8F8A5A, progress = 0.5f, remaining = 26, subtitle = "S04E02"),
             item("the-bear", "Kitchen Fire", SERIES, 2022, LUMEN, listOf(STREAMLY, ORBIT), 0xFF1E2A33, 0xFF6FA0C8, popular = true),
             item("wednesday", "Raven Academy", SERIES, 2022, FLIXWAVE, listOf(STREAMLY, FLIXWAVE), 0xFF101010, 0xFF6A5ACD, popular = true),
-            item("yt-launcher", "Android TV launcher od nule", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF14213D, 0xFF3D8BFF, new = true, subtitle = "Dev Radionica"),
-            item("yt-kopaonik", "Planine iz vazduha", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF1D3B2A, 0xFFA7D3E8, new = true, popular = true, subtitle = "Pogled iz drona"),
-            item("yt-projektor", "Kako izabrati projektor", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF202020, 0xFF8A8A8A, new = true, subtitle = "Tech Lab"),
-            item("yt-beograd", "Istorija starih gradova", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF3B2A1E, 0xFFD9A066, new = true, popular = true, subtitle = "Priče iz prošlosti"),
-            item("yt-pljeskavica", "Savršena pljeskavica", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF3A1A0E, 0xFFE07A3C, popular = true, progress = 0.35f, remaining = 9, subtitle = "Kuhinja 24"),
-            item("yt-trikovi", "10 trikova za Android TV", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF101A2A, 0xFF5AC8FA, progress = 0.6f, remaining = 5, subtitle = "Tech Lab"),
-            item("yt-jazz", "Jazz veče uživo", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF1A102A, 0xFFB06AE0, popular = true, subtitle = "Muzički kutak"),
+            item("yt-launcher", "Building a TV launcher from scratch", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF14213D, 0xFF3D8BFF, new = true, subtitle = "Dev Workshop"),
+            item("yt-kopaonik", "Mountains from Above", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF1D3B2A, 0xFFA7D3E8, new = true, popular = true, subtitle = "Drone View"),
+            item("yt-projektor", "How to Pick a Projector", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF202020, 0xFF8A8A8A, new = true, subtitle = "Tech Lab"),
+            item("yt-beograd", "History of Old Cities", VIDEO, 2025, TUBE, listOf(TUBEBOX), 0xFF3B2A1E, 0xFFD9A066, new = true, popular = true, subtitle = "Tales from the Past"),
+            item("yt-pljeskavica", "The Perfect Burger", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF3A1A0E, 0xFFE07A3C, popular = true, progress = 0.35f, remaining = 9, subtitle = "Kitchen 24"),
+            item("yt-trikovi", "10 Tricks for Android TV", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF101A2A, 0xFF5AC8FA, progress = 0.6f, remaining = 5, subtitle = "Tech Lab"),
+            item("yt-jazz", "Live Jazz Evening", VIDEO, 2024, TUBE, listOf(TUBEBOX), 0xFF1A102A, 0xFFB06AE0, popular = true, subtitle = "Music Corner"),
         )
     }
 }

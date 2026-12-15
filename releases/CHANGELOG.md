@@ -1,12 +1,14 @@
 # Changelog
 
+All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
+
 ## v0.4.0 – 2026-12-15
 
 Automatic updates for the launcher and the phone remote, sound settings, and a launcher that keeps its place after a reboot.
 
 ### Downloads
 - `Maverick-Launcher-v0.4.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
-- `Maverick-Daljinski-v0.4.0.apk` – phone remote (Android phone, 8.0+)
+- `Maverick-Remote-v0.4.0.apk` – phone remote (Android phone, 8.0+)
 
 From this version on, both apps offer new versions by themselves; install this one manually once.
 
@@ -27,13 +29,13 @@ From this version on, both apps offer new versions by themselves; install this o
 - Google TV based ROMs: Google's launcher is never turned off any more (that caused a black screen at boot).
 - Fixed: a crash at start caused by the size of the translation table.
 
-### Phone remote "Maverick daljinski"
-- **Updates from inside the app**: when a newer version exists, a bar at the top offers *Update*; Android asks you to confirm the install (the first time it also asks to allow installs from Maverick daljinski). ✕ hides that version.
+### Phone remote "Maverick Remote"
+- **Updates from inside the app**: when a newer version exists, a bar at the top offers *Update*; Android asks you to confirm the install (the first time it also asks to allow installs from Maverick Remote). ✕ hides that version.
 - Can be the phone's **home app** (a phone used only as a remote): it starts right after the phone boots, Back on the main screen does nothing and the navigation bar is hidden.
 
 ## v0.3.0 – 2026-12-15
 
-New phone-remote layout with a touchpad, music search with radio, more YouTube content in Bioskop, and 10 fun interface languages.
+New phone-remote layout with a touchpad, music search with radio, more YouTube content in Cinema, and 10 fun interface languages.
 
 ### Downloads
 - `Maverick-Launcher-v0.3.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
@@ -41,18 +43,18 @@ New phone-remote layout with a touchpad, music search with radio, more YouTube c
 
 Install the new launcher and the new remote together: the music search needs both.
 
-### Phone remote "Maverick daljinski"
+### Phone remote "Maverick Remote"
 - New layout: the header shows the TV name and an **Optimize** button, with ⋮ (scan again / disconnect) next to it.
-- **Section bubbles** TV / BIOSKOP / MUZIKA open those screens on the TV directly:
-  - Bioskop opens *Movies / Series / Tube*;
-  - Muzika opens *History / Playlists / Genres*.
+- **Section bubbles** TV / CINEMA / MUSIC open those screens on the TV directly:
+  - Cinema opens *Movies / Series / Tube*;
+  - Music opens *History / Playlists / Genres*.
 - **Touchpad D-pad**: one big glass bubble.
   - Swipe to move. Keep the finger down after a swipe to repeat the move.
   - Tap = OK. Hold still = long OK.
   - The bubble leans with your finger and wobbles. An arrow flies in the swipe direction, and a tap sends a ripple from the touch point.
 - Volume: a thin line whose thumb grows while you drag it and springs back with a wobble.
 - Bubble-style Back / Home buttons, jelly wobble on every tap. Menu and previous/next buttons were removed.
-- Search has three scopes: **Bioskop | Tube | Muzika**.
+- Search has three scopes: **Cinema | Tube | Music**.
   - Results now show on the phone too, with poster, year · genre and the source app.
   - Tap a result to play it on the TV.
   - Scrolling hides the keyboard.
@@ -60,7 +62,7 @@ Install the new launcher and the new remote together: the music search needs bot
 
 ### Launcher
 - **10 fun languages** in *Settings → Language*: Pirate, Yoda, Klingon, Medieval, Robot, Caveman, Swedish Chef, Leetspeak, Valley Girl and Shakespeare. Long labels shrink automatically so they always fit inside bubbles and circles.
-- **Bioskop → Tube** has more shelves:
+- **Cinema → Tube** has more shelves:
   - *New*;
   - *Continue watching*, which now also lists videos started from Maverick;
   - *Recommended*, videos related to what is in *New*;
@@ -80,7 +82,7 @@ First release of the **phone remote** and a large round of visual work on the la
 - `Maverick-Launcher-v0.2.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
 - `Maverick-Daljinski-v0.2.0.apk` – phone remote (Android phone, 8.0+)
 
-### New: phone remote "Maverick daljinski"
+### New: phone remote "Maverick Remote"
 - QR pairing: the **QR** button in the TV top bar shows a code; the app scans it (CameraX + ZXing) and connects over Wi-Fi with a per-TV token.
 - Minimal glass remote: D-pad + OK, Back, Home, Menu, previous/next, sliding play/pause toggle, volume slider, haptic feedback, key repeat on hold.
 - Header shows the Wi-Fi name (SSID) and the TV name; ⋮ menu → scan again / disconnect.
@@ -101,4 +103,4 @@ First release of the **phone remote** and a large round of visual work on the la
 - Changing a switch in any settings page no longer throws you back to the home screen (the switch animation crashed the app).
 
 ## v0.1.0
-- First version of the launcher: bubbles / slide bar / big bubble themes, Bioskop (Movies, Series, Tube), search, music, dock, profiles, PIN lock, icon packs, auto-optimization.
+- First version of the launcher: bubbles / slide bar / big bubble themes, Cinema (Movies, Series, Tube), search, music, dock, profiles, PIN lock, icon packs, auto-optimization.

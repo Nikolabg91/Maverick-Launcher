@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Spaja Paparazzi delove (r0c0, r0c1, r1c0, r1c1) u screenshots/<ekran>.png (1920x1080).
+"""Stitches the Paparazzi tiles (r0c0, r0c1, r1c0, r1c1) into screenshots/<screen>.png (1920x1080).
 
-Upotreba (iz korena projekta):
+Usage (from the project root):
     ./gradlew recordPaparazziDebug --no-daemon && python3 tools/stitch_screenshots.py
 """
 import re
@@ -15,31 +15,34 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "app/src/test/snapshots/images"
 OUT = ROOT / "screenshots"
 NAMES = {
-    "home": "01_pocetna",
-    "homeSlider": "02_pocetna_klizna_traka",
-    "homeBigBubble": "03_pocetna_veliki_mehur",
-    "bubblesDroplet": "04_mehurici_kapljica",
-    "homeDockOpen": "05_pocetna_traka",
-    "dockSlider": "06_traka_klizna_traka",
-    "dockSwirl": "07_traka_vrtlog",
-    "homeNoProfile": "08_pocetna_bez_profila_gradijent",
-    "homeEnglish": "09_home_english",
-    "media": "10_bioskop_filmovi",
-    "mediaSeries": "11_bioskop_serije",
-    "mediaYoutube": "12_bioskop_tube",
-    "search": "13_pretraga",
-    "music": "14_muzika",
-    "musicSources": "15_muzika_izbor_aplikacija",
-    "settings": "16_podesavanja",
-    "settingsSlideBar": "17_podesavanja_klizna_traka",
-    "settingsGeneral": "18_podesavanja_opste",
-    "settingsAppearance": "19_podesavanja_izgled",
-    "settingsApps": "20_podesavanja_aplikacije",
-    "settingsAppsLock": "21_aplikacije_zakljucavanje",
-    "settingsProfile": "22_podesavanja_profili",
-    "pinDialog": "23_pin",
-    "appPicker": "24_izbor_tv_aplikacije",
-    "remoteQr": "25_daljinski_qr",
+    "home": "01_home",
+    "homeSlider": "02_home_slide_bar",
+    "homeBigBubble": "03_home_big_bubble",
+    "bubblesDroplet": "04_bubbles_liquid_flow",
+    "homeDockOpen": "05_home_dock",
+    "dockSlider": "06_dock_slide_bar",
+    "dockSwirl": "07_dock_swirl",
+    "homeNoProfile": "08_home_no_profile_gradient",
+    "homeSerbian": "09_home_serbian",
+    "media": "10_cinema_movies",
+    "mediaSeries": "11_cinema_series",
+    "mediaYoutube": "12_cinema_tube",
+    "search": "13_search",
+    "music": "14_music",
+    "musicSources": "15_music_app_picker",
+    "settings": "16_settings",
+    "settingsSlideBar": "17_settings_slide_bar",
+    "settingsGeneral": "18_settings_general_launcher",
+    "settingsSound": "19_settings_sound",
+    "settingsUpdate": "20_settings_update",
+    "updateDialog": "21_update_dialog",
+    "settingsAppearance": "22_settings_appearance",
+    "settingsApps": "23_settings_apps",
+    "settingsAppsLock": "24_settings_app_lock",
+    "settingsProfile": "25_settings_profiles",
+    "pinDialog": "26_pin",
+    "appPicker": "27_tv_app_picker",
+    "remoteQr": "28_remote_qr",
 }
 
 tiles = defaultdict(dict)
@@ -49,7 +52,7 @@ for f in SRC.glob("*_ScreenshotTest_*_r?c?.png"):
         tiles[m.group(1)][(int(m.group(2)), int(m.group(3)))] = f
 
 if not tiles:
-    sys.exit(f"Nema delova u {SRC}")
+    sys.exit(f"No tiles in {SRC}")
 
 OUT.mkdir(exist_ok=True)
 for test, parts in sorted(tiles.items()):
@@ -61,9 +64,9 @@ for test, parts in sorted(tiles.items()):
     canvas.save(out)
     print(out.relative_to(ROOT), canvas.size)
 
-# Telefonski daljinski (Paparazzi u modulu :remote, jedna slika po ekranu).
+# Phone remote (Paparazzi in module :remote, one image per screen).
 REMOTE = ROOT / "remote/src/test/snapshots/images"
-for test, name in {"remote": "26_daljinski", "subSections": "27_daljinski_sekcije", "results": "28_daljinski_pretraga"}.items():
+for test, name in {"remote": "29_remote", "subSections": "30_remote_sections", "results": "31_remote_search", "remoteSerbian": "32_remote_serbian"}.items():
     src = REMOTE / f"com.maverick.remote_RemoteShots_{test}.png"
     if src.exists():
         Image.open(src).convert("RGB").save(OUT / f"{name}.png")

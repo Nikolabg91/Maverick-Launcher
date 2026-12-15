@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Maverick Launcher</string>
-    <string name="home_service_name">Maverick Home dugme</string>
-    <string name="home_service_description">Home dugme na daljinskom otvara Maverick launcher, i na uređajima gde se sistemski launcher ne može zameniti. Ne čita sadržaj ekrana. / Makes the Home button open Maverick Launcher. Does not read screen content.</string>
+    <string name="home_service_name">Maverick Home button</string>
+    <string name="home_service_description">Makes the Home button on the remote open Maverick Launcher, also on devices where the system launcher can\'t be replaced. Does not read screen content.</string>
 </resources>

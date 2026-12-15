@@ -313,7 +313,7 @@ fun RemoteQrDialog(onDismiss: () -> Unit) {
     val remote by if (inspection) remember { androidx.compose.runtime.mutableStateOf(com.maverick.launcher.remote.RemoteState(running = true, host = "10.0.0.20")) }
     else com.maverick.launcher.remote.RemoteServer.state.collectAsState()
     if (!inspection) LaunchedEffect(Unit) { com.maverick.launcher.remote.RemoteServer.refresh() }
-    val payload = if (inspection) "https://github.com/Nikolabg91/Maverick-Launcher" else com.maverick.launcher.remote.RemoteServer.payload(remote)
+    val payload = if (inspection) "https://github.com/Nikolabg91/Maverick-System" else com.maverick.launcher.remote.RemoteServer.payload(remote)
     val matrix = remember(payload) {
         payload?.let {
             runCatching {

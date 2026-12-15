@@ -90,9 +90,12 @@ fun SafeBackHandler(enabled: Boolean, onBack: () -> Unit) {
     if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(enabled = enabled, onBack = onBack)
 }
 
+/** Screenshot tests: which category a settings page opens on (by [SettingsSection.key]). */
+val LocalPreviewSection = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
 /**
- * Stranica podesavanja u dve kolone: levo kategorije (fokus prikazuje njihove opcije desno),
- * OK / desno prebacuje fokus na opcije, Back / levo vraca na kategorije.
+ * Two-column settings page: categories on the left (focus shows their options on the right),
+ * OK / Right moves focus to the options, Back / Left returns to the categories.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -103,7 +106,8 @@ fun SettingsSplitPage(
     banner: (@Composable () -> Unit)? = null,
 ) {
     if (sections.isEmpty()) return
-    var selected by rememberSaveable(screen) { mutableIntStateOf(0) }
+    val previewKey = LocalPreviewSection.current
+    var selected by rememberSaveable(screen) { mutableIntStateOf(sections.indexOfFirst { it.key == previewKey }.coerceAtLeast(0)) }
     if (selected > sections.lastIndex) selected = 0
     val leftReqs = remember(sections.size) { List(sections.size) { FocusRequester() } }
     var rightHasFocus by remember { mutableStateOf(false) }
