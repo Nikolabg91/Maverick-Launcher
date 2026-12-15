@@ -1,0 +1,45 @@
+package com.maverick.remote
+
+/** Natpisi na telefonu; jezik prati launcher na TV-u (`L sr|en`). */
+data class RStrings(
+    val tv: String,
+    val cinema: String,
+    val music: String,
+    val movies: String,
+    val series: String,
+    val tube: String,
+    val recent: String,
+    val playlists: String,
+    val genres: String,
+    val search: String,
+    val scopeMedia: String,
+    val scopeTube: String,
+    val hintMedia: String,
+    val hintTube: String,
+    val searching: String,
+    val noResults: String,
+    val rescan: String,
+    val disconnect: String,
+    val rescanNeeded: String,
+) {
+    companion object {
+        val SR = RStrings(
+            tv = "TV", cinema = "BIOSKOP", music = "MUZIKA", search = "PRETRAGA",
+            movies = "FILMOVI", series = "SERIJE", tube = "TUBE", recent = "ISTORIJA", playlists = "PLEJLISTE", genres = "ŽANROVI",
+            scopeMedia = "FILMOVI I SERIJE", scopeTube = "TUBE",
+            hintMedia = "Film ili serija", hintTube = "Pretraži YouTube",
+            searching = "Tražim…", noResults = "Nema rezultata",
+            rescan = "Skeniraj kod ponovo", disconnect = "Prekini vezu", rescanNeeded = "Skeniraj kod ponovo",
+        )
+        val EN = RStrings(
+            tv = "TV", cinema = "CINEMA", music = "MUSIC", search = "SEARCH",
+            movies = "MOVIES", series = "SERIES", tube = "TUBE", recent = "HISTORY", playlists = "PLAYLISTS", genres = "GENRES",
+            scopeMedia = "MOVIES & SERIES", scopeTube = "TUBE",
+            hintMedia = "Movie or series", hintTube = "Search YouTube",
+            searching = "Searching…", noResults = "No results",
+            rescan = "Scan code again", disconnect = "Disconnect", rescanNeeded = "Scan the code again",
+        )
+
+        fun of(lang: String) = if (lang == "en") EN else SR
+    }
+}

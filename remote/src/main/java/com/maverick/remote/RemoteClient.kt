@@ -44,6 +44,27 @@ data class Tv(val host: String, val port: Int, val token: String, val name: Stri
 
 enum class Link { IDLE, CONNECTING, CONNECTED, DENIED }
 
+/** Jedan rezultat pretrage sa TV-a. [key] se vraca TV-u (`SO key`) da ga pusti. */
+data class TvResult(val key: String, val title: String, val subtitle: String, val source: String, val image: String?)
+
+/** Rezultati za upit [query]; [busy] = TV jos trazi. */
+data class Results(val query: String = "", val busy: Boolean = false, val items: List<TvResult> = emptyList()) {
+    companion object {
+        fun parse(json: String): Results? = runCatching {
+            val o = org.json.JSONObject(json)
+            val arr = o.optJSONArray("items") ?: org.json.JSONArray()
+            Results(
+                query = o.optString("q"),
+                busy = o.optBoolean("busy"),
+                items = (0 until arr.length()).map { i ->
+                    val r = arr.getJSONObject(i)
+                    TvResult(r.optString("k"), r.optString("t"), r.optString("s"), r.optString("b"), r.optString("i").takeIf { it.isNotBlank() })
+                },
+            )
+        }.getOrNull()
+    }
+}
+
 /**
  * Veza sa launcherom na TV-u: jedan TCP socket (bez Nagle kasnjenja), komande se salju
  * redom iz reda cekanja. Ako veza pukne, sama se ponovo uspostavlja.
@@ -62,6 +83,24 @@ class RemoteClient(context: Context) {
     /** Jacina 0..1 kako je TV javio pri povezivanju. */
     private val _volume = MutableStateFlow(0.5f)
     val volume: StateFlow<Float> = _volume.asStateFlow()
+    /** Jezik launchera na TV-u ("sr" / "en"); natpisi na telefonu ga prate. */
+    private val _lang = MutableStateFlow(prefs.getString("lang", "sr") ?: "sr")
+    val lang: StateFlow<String> = _lang.asStateFlow()
+    private val _results = MutableStateFlow(Results())
+    val results: StateFlow<Results> = _results.asStateFlow()
+
+    private fun setLang(code: String) {
+        if (code != "sr" && code != "en") return
+        _lang.value = code
+        prefs.edit().putString("lang", code).apply()
+    }
+
+    private fun onLine(line: String) {
+        when {
+            line.startsWith("L ") -> setLang(line.drop(2).trim())
+            line.startsWith("RS ") -> Results.parse(line.drop(3))?.let { _results.value = it }
+        }
+    }
 
     fun pair(tv: Tv) {
         save(tv)
@@ -112,7 +151,7 @@ class RemoteClient(context: Context) {
 
     fun forget() {
         disconnect()
-        prefs.edit().clear().apply()
+        prefs.edit().clear().putString("lang", _lang.value).apply()
         _tv.value = null
     }
 
@@ -147,11 +186,12 @@ class RemoteClient(context: Context) {
         val vol = parts.getOrNull(2)?.toFloatOrNull()
         val max = parts.getOrNull(3)?.toFloatOrNull()
         if (vol != null && max != null && max > 0f) _volume.value = (vol / max).coerceIn(0f, 1f)
+        parts.getOrNull(4)?.let { setLang(it) }
         // Stare komande (iz vremena bez veze) se ne salju.
         while (outbox.tryReceive().isSuccess) Unit
         _link.value = Link.CONNECTED
         val readerJob = launch {
-            runInterruptible { while (reader.readLine() != null) Unit }
+            runInterruptible { while (true) onLine(reader.readLine() ?: break) }
             throw java.io.IOException("closed")
         }
         val pinger = launch {
@@ -167,6 +207,9 @@ class RemoteClient(context: Context) {
             readerJob.cancel(); pinger.cancel()
         }
     }
+
+    /** Prazni rezultate (nova pretraga na telefonu). */
+    fun clearResults() { _results.value = Results() }
 
     private fun save(tv: Tv) = prefs.edit()
         .putString("h", tv.host).putInt("p", tv.port).putString("k", tv.token)

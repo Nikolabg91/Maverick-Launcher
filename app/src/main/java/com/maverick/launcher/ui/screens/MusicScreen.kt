@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,20 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
     val first = remember { FocusRequester() }
     val empty = feed.nowPlaying == null && feed.playlists.isEmpty() && feed.genres.isEmpty()
     RestoreFocus(first, focusEnabled, empty)
+    val playlistsFocus = remember { FocusRequester() }
+    val genresFocus = remember { FocusRequester() }
+    val noRecent = feed.nowPlaying == null && feed.recent.isEmpty()
+    // Telefon (daljinski) bira sekciju: posle RestoreFocus-a prebaci fokus na nju.
+    LaunchedEffect(state.musicJump) {
+        val target = when (state.musicJump?.first) {
+            "recent" -> first
+            "playlists" -> if (noRecent) first else playlistsFocus
+            "genres" -> genresFocus
+            else -> return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(200)
+        runCatching { target.requestFocus() }
+    }
     val open: (ContentItem) -> Unit = { actions.openContent(it, null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -110,12 +125,12 @@ fun MusicScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
             Column(Modifier.weight(1f)) {
                 if (feed.playlists.isNotEmpty()) {
                     Label(strings.favoritePlaylists)
-                    BubbleRow(feed.playlists, 172.dp, focusEnabled, open, if (feed.nowPlaying == null && feed.recent.isEmpty()) first else null)
+                    BubbleRow(feed.playlists, 172.dp, focusEnabled, open, if (noRecent) first else playlistsFocus)
                 }
                 if (feed.genres.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Label(strings.newByGenre)
-                    BubbleRow(feed.genres, 120.dp, focusEnabled, open, null)
+                    BubbleRow(feed.genres, 120.dp, focusEnabled, open, genresFocus)
                 }
             }
         }

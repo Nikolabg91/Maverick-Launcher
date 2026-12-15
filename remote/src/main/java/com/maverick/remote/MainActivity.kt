@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
             val tv by client.tv.collectAsStateWithLifecycle()
             val link by client.link.collectAsStateWithLifecycle()
             val volume by client.volume.collectAsStateWithLifecycle()
+            val lang by client.lang.collectAsStateWithLifecycle()
+            val results by client.results.collectAsStateWithLifecycle()
             var page by rememberSaveable { mutableStateOf(if (tv != null) Page.REMOTE else Page.SCAN) }
             if (page == Page.KEYBOARD) BackHandler { page = Page.REMOTE }
             if (page == Page.SCAN && tv != null) BackHandler { page = Page.REMOTE; client.connect() }
@@ -63,10 +65,13 @@ class MainActivity : ComponentActivity() {
                     transitionSpec = {
                         when {
                             // Pretraga: ceo daljinski klizne gore, tastatura dolazi odozdo.
-                            targetState == Page.KEYBOARD -> (slideInVertically(spring(dampingRatio = 0.9f, stiffness = 420f)) { it } + fadeIn(tween(180))) togetherWith
-                                (slideOutVertically(spring(dampingRatio = 0.9f, stiffness = 420f)) { -it } + fadeOut(tween(220)))
-                            initialState == Page.KEYBOARD -> (slideInVertically(spring(dampingRatio = 0.9f, stiffness = 420f)) { -it } + fadeIn(tween(180))) togetherWith
-                                (slideOutVertically(spring(dampingRatio = 0.9f, stiffness = 420f)) { it } + fadeOut(tween(220)))
+                            // Pretraga: sporije i meko, sa blagim prebacajem (wobble) – nova strana dodje oprugom, stara klizne bez trzaja.
+                            targetState == Page.KEYBOARD -> (slideInVertically(spring(dampingRatio = 0.7f, stiffness = 190f)) { it } +
+                                fadeIn(tween(320)) + scaleIn(spring(dampingRatio = 0.45f, stiffness = 220f), initialScale = 0.94f)) togetherWith
+                                (slideOutVertically(spring(dampingRatio = 1f, stiffness = 190f)) { -it } + fadeOut(tween(380)) + scaleOut(tween(420), targetScale = 0.96f))
+                            initialState == Page.KEYBOARD -> (slideInVertically(spring(dampingRatio = 0.7f, stiffness = 190f)) { -it } +
+                                fadeIn(tween(320)) + scaleIn(spring(dampingRatio = 0.45f, stiffness = 220f), initialScale = 0.94f)) togetherWith
+                                (slideOutVertically(spring(dampingRatio = 1f, stiffness = 190f)) { it } + fadeOut(tween(380)) + scaleOut(tween(420), targetScale = 0.96f))
                             else -> (fadeIn(tween(260)) + scaleIn(spring(dampingRatio = 0.85f, stiffness = 300f), initialScale = 0.96f)) togetherWith
                                 (fadeOut(tween(180)) + scaleOut(targetScale = 1.03f))
                         }
@@ -80,13 +85,13 @@ class MainActivity : ComponentActivity() {
                             page = Page.REMOTE
                         }
                         p == Page.KEYBOARD -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                            KeyboardScreen(current, client::send) { page = Page.REMOTE }
+                            KeyboardScreen(current, lang, results, client::send, onOpen = { page = Page.REMOTE }, onClose = { page = Page.REMOTE })
                         }
                         p == Page.OFFLINE -> Offline(current, onReconnect = { client.connect(); page = Page.REMOTE }, onScan = { page = Page.SCAN })
                         else -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                             RemoteScreen(
-                                tv = current, link = link, volume = volume, send = client::send,
-                                onSearch = { page = Page.KEYBOARD },
+                                tv = current, link = link, volume = volume, lang = lang, send = client::send,
+                                onSearch = { client.clearResults(); page = Page.KEYBOARD },
                                 onDisconnect = { client.disconnect(); page = Page.OFFLINE },
                                 onRescan = { client.pause(); page = Page.SCAN },
                             )

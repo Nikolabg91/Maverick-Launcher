@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import com.maverick.launcher.ui.components.FitText
 import com.maverick.launcher.ui.components.BlobGeometry
 import com.maverick.launcher.ui.components.OutlineBuilder
 import com.maverick.launcher.ui.components.drawGlass
@@ -350,7 +351,7 @@ private fun SlideBar(items: List<HomeItem>, requesters: List<FocusRequester>, in
         }
         Crossfade(item.label to item.hint, animationSpec = tween(260), label = "text") { (label, hint) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                FitText(label, androidx.compose.ui.text.TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp), color = Color.White, modifier = Modifier.padding(horizontal = 24.dp))
                 Text(hint, color = Color.White.copy(alpha = 0.55f), fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp).height(22.dp))
             }
         }
@@ -407,12 +408,11 @@ private fun SlideBar(items: List<HomeItem>, requesters: List<FocusRequester>, in
                 ) {
                     val on = i == current
                     Icon(it.icon, null, tint = Color.White.copy(alpha = if (on) 1f else 0.6f), modifier = Modifier.size(30.dp))
-                    Text(
+                    FitText(
                         it.label,
+                        androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, letterSpacing = 1.5.sp),
                         color = Color.White.copy(alpha = if (on) 1f else 0.6f),
-                        fontSize = 20.sp,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                        letterSpacing = 1.5.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp),
                     )
                 }
             }
@@ -542,12 +542,11 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
                     ) {
                         Icon(item.icon, null, tint = Color.White.copy(alpha = if (on) 1f else 0.55f), modifier = Modifier.size(46.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(
+                        FitText(
                             item.label,
+                            androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, letterSpacing = 1.5.sp),
                             color = Color.White.copy(alpha = if (on) 1f else 0.55f),
-                            fontSize = 20.sp,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            letterSpacing = 1.5.sp,
+                            modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
                 }

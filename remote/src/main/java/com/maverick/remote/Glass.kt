@@ -33,46 +33,46 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Pozadina: tamni gradijent sa mekim, bojama jedva obojenim mrljama (kao na mockup-u). */
+/** Pozadina: mirna, skoro crna, sa jednim jedva vidljivim svetlom pri vrhu. */
 fun Modifier.remoteBackground(): Modifier = drawBehind {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF283037), Color(0xFF1B2025), Color(0xFF161A1E))))
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0x334A6670), Color.Transparent), center = Offset(size.width * 0.85f, size.height * 0.12f), radius = size.width * 0.9f),
-        radius = size.width * 0.9f, center = Offset(size.width * 0.85f, size.height * 0.12f),
-    )
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0x30705A55), Color.Transparent), center = Offset(size.width * 0.1f, size.height * 0.82f), radius = size.width),
-        radius = size.width, center = Offset(size.width * 0.1f, size.height * 0.82f),
-    )
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0x22806A70), Color.Transparent), center = Offset(size.width * 0.95f, size.height * 0.6f), radius = size.width * 0.6f),
-        radius = size.width * 0.6f, center = Offset(size.width * 0.95f, size.height * 0.6f),
-    )
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF1A1C1F), Color(0xFF111214), Color(0xFF0C0D0E))))
+    val c = Offset(size.width * 0.5f, -size.height * 0.05f)
+    drawCircle(Brush.radialGradient(listOf(Color(0x14FFFFFF), Color.Transparent), center = c, radius = size.width * 1.1f), radius = size.width * 1.1f, center = c)
 }
 
-/** Matirano staklo: providno telo, svetlija ivica gore-levo, tamnija dole-desno. */
+/** Povrsina tastera: tiha ispuna i tanka ivica; pritisak samo malo posvetli. */
 fun Modifier.glass(shape: Shape, pressed: Float = 0f, strength: Float = 1f): Modifier = this
     .clip(shape)
+    .background(Color.White.copy(alpha = (0.055f + 0.09f * pressed) * strength), shape)
+    .border(1.dp, Color.White.copy(alpha = (0.085f + 0.14f * pressed) * strength.coerceAtMost(1f)), shape)
+
+/**
+ * Povrsina mehura: meka radijalna ispuna, tanka ivica i diskretan odsjaj gore-levo
+ * (racuna se po manjoj dimenziji, pa radi i za krug i za pilulu). [lit] 0..1 = pritisnut/izabran.
+ */
+fun Modifier.bubble(shape: Shape, lit: Float = 0f): Modifier = this
+    .clip(shape)
     .background(
-        Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = (0.16f + 0.14f * pressed) * strength),
-                Color.White.copy(alpha = (0.06f + 0.10f * pressed) * strength),
-            ),
-        ),
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f + 0.07f * lit), Color.White.copy(alpha = 0.035f + 0.05f * lit))),
         shape,
     )
-    .border(
-        1.dp,
-        Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = 0.42f + 0.3f * pressed),
-                Color.White.copy(alpha = 0.08f),
-                Color.White.copy(alpha = 0.22f + 0.2f * pressed),
-            ),
-        ),
-        shape,
-    )
+    .border(1.dp, Color.White.copy(alpha = 0.10f + 0.16f * lit), shape)
+    .drawBehind {
+        // Odsjaj ostaje mali i uz gornju-levu ivicu i na velikom mehuru (D-pad).
+        val r = size.minDimension / 2f
+        val g = minOf(size.minDimension, 96.dp.toPx())
+        val c = Offset(r * 0.6f, r * 0.5f)
+        drawOval(
+            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), center = c, radius = g * 0.28f),
+            topLeft = Offset(c.x - g * 0.24f, c.y - g * 0.16f), size = androidx.compose.ui.geometry.Size(g * 0.48f, g * 0.32f),
+        )
+    }
+
+/** Zele-trzaj (~1 s): kratko spljosti pa se oprugom vrati kroz nekoliko titraja. */
+suspend fun androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>.wobble(amount: Float = 0.12f) {
+    snapTo(amount)
+    animateTo(0f, spring(dampingRatio = 0.22f, stiffness = 260f))
+}
 
 /**
  * Taster daljinskog: na dodir odmah salje "dole" (D), kratko zavibrira i blago se utisne;
@@ -86,8 +86,11 @@ fun RemoteKey(
     modifier: Modifier = Modifier,
     onRepeat: (() -> Unit)? = null,
     strength: Float = 1f,
+    /** true = mehur (ispuna/odsjaj mehura) koji se pri pustanju zatrese. */
+    bubble: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val jelly = remember { androidx.compose.animation.core.Animatable(0f) }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val down0 = androidx.compose.runtime.rememberUpdatedState(onDown)
@@ -98,10 +101,11 @@ fun RemoteKey(
     Box(
         modifier = modifier
             .graphicsLayer {
-                val s = 1f - 0.07f * press
-                scaleX = s; scaleY = s
+                val s = 1f - 0.04f * press
+                val j = jelly.value
+                scaleX = s * (1f + j); scaleY = s * (1f - j)
             }
-            .glass(shape, press, strength)
+            .then(if (bubble) Modifier.bubble(shape, press) else Modifier.glass(shape, press, strength))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -116,6 +120,7 @@ fun RemoteKey(
                     waitForUpOrCancellation()
                     repeater?.cancel()
                     down = false
+                    if (bubble) scope.launch { jelly.wobble(0.08f) }
                     up0.value()
                 }
             },

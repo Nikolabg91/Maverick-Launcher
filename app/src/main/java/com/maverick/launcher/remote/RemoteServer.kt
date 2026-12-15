@@ -31,6 +31,14 @@ import kotlin.math.roundToInt
 /** Pretraga sa telefona: [tube] = samo YouTube (Bioskop → Tube), inace Bioskop pretraga. [go] = predji na rezultate. */
 data class RemoteSearch(val tube: Boolean, val query: String, val go: Boolean = false)
 
+/** Ostale komande sa telefona koje izvrsava launcher (kad je napred). */
+sealed interface RemoteAction {
+    /** `O tv|cinema|music`: otvori sekciju kao mehur na Pocetnoj. */
+    data class Open(val section: String) : RemoteAction
+    /** `SO <kljuc>`: pusti rezultat pretrage (kljuc = "<id stavke>-<id izvora>"). */
+    data class OpenResult(val key: String) : RemoteAction
+}
+
 /** Stanje daljinskog za QR prozor. */
 data class RemoteState(
     val running: Boolean = false,
@@ -44,8 +52,9 @@ data class RemoteState(
 
 /**
  * Server za aplikaciju "Maverick daljinski" na telefonu (ista Wi-Fi mreza).
- * Protokol: TCP, tekstualne linije. Telefon: `HELLO <token> <ime>`; TV: `OK <ime TV-a>|<wifi>|<jacina>|<max>`.
- * Zatim: `D/R/U/K <keycode>`, `T <tekst>`, `V <0..1000>`, `P` (ping).
+ * Protokol: TCP, tekstualne linije. Telefon: `HELLO <token> <ime>`; TV: `OK <ime TV-a>|<wifi>|<jacina>|<max>|<jezik sr/en>`.
+ * Telefon → TV: `D/R/U/K <keycode>`, `T <tekst>`, `V <0..1000>`, `S m|t <upit>`, `SG`, `SO <kljuc>`, `O tv|cinema|music`, `P` (ping).
+ * TV → telefon: `P`, `L sr|en` (promena jezika), `RS <json>` (rezultati pretrage: q, busy, items[k,t,s,b,i]).
  */
 object RemoteServer {
     const val PORT = 8642
@@ -59,6 +68,26 @@ object RemoteServer {
     @Volatile private var injectorDadb: Dadb? = null
     private var virtualVolume = 500
     private var lastSearch = RemoteSearch(false, "")
+
+    /** Jezik launchera (sr/en) – telefon po njemu menja natpise. */
+    @Volatile private var language = "sr"
+
+    fun setLanguage(code: String) {
+        if (code == language) return
+        language = code
+        broadcast("L $code")
+    }
+
+    /** Rezultati pretrage za telefon (JSON u jednom redu). */
+    fun publishResults(json: String) = broadcast("RS $json")
+
+    private fun broadcast(line: String) {
+        if (clients.isEmpty()) return
+        injectorExec.execute { clients.forEach { send(it, line) } }
+    }
+
+    /** Komande sa telefona koje izvrsava launcher (otvori sekciju, pusti rezultat). */
+    val actions = kotlinx.coroutines.flow.MutableSharedFlow<RemoteAction>(extraBufferCapacity = 16)
 
     /** Pretrage sa telefona (launcher ih prikazuje na ekranu Pretraga). */
     val searches = kotlinx.coroutines.flow.MutableSharedFlow<RemoteSearch>(extraBufferCapacity = 32)
@@ -139,7 +168,7 @@ object RemoteServer {
             publishClients()
             if (_state.value.wifiName == null) runCatching { kotlinx.coroutines.runBlocking { refreshWifi() } }
             val (vol, max) = volume()
-            send(client, "OK ${deviceName}|${_state.value.wifiName.orEmpty()}|$vol|$max")
+            send(client, "OK ${deviceName}|${_state.value.wifiName.orEmpty()}|$vol|$max|$language")
             injectorExec.execute { ensureInjector() }
             while (true) {
                 val line = reader.readLine() ?: break
@@ -167,10 +196,12 @@ object RemoteServer {
             'V' -> setVolume(line.drop(2).trim().toIntOrNull() ?: return)
             // "S m upit" / "S t upit" (Bioskop / Tube), "SG" = predji na rezultate.
             'S' -> {
+                if (line.startsWith("SO ")) { actions.tryEmit(RemoteAction.OpenResult(line.drop(3).trim())); return }
                 lastSearch = if (line.startsWith("SG")) lastSearch.copy(go = true)
                 else RemoteSearch(tube = line.getOrNull(2) == 't', query = line.drop(4))
                 searches.tryEmit(lastSearch)
             }
+            'O' -> actions.tryEmit(RemoteAction.Open(line.drop(2).trim()))
             'D', 'R', 'U', 'K', 'T' -> injectorExec.execute { forward(line) }
         }
     }

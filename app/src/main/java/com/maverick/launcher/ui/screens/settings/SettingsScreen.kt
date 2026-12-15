@@ -116,7 +116,7 @@ private fun androidx.compose.foundation.layout.BoxScope.TileLabel(icon: ImageVec
             Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(34.dp))
             Spacer(Modifier.width(14.dp))
             Column {
-                Text(title.uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp, maxLines = 1)
+                com.maverick.launcher.ui.components.FitText(title.uppercase(), androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp), color = Color.White)
                 Text(subtitle, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
             }
         }
@@ -124,7 +124,7 @@ private fun androidx.compose.foundation.layout.BoxScope.TileLabel(icon: ImageVec
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(44.dp))
             Spacer(Modifier.height(10.dp))
-            Text(title.uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 1.sp)
+            com.maverick.launcher.ui.components.FitText(title.uppercase(), androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 1.sp), color = Color.White, modifier = Modifier.padding(horizontal = 20.dp))
             Text(subtitle, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
         }
     }

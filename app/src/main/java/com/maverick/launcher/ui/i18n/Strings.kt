@@ -67,6 +67,8 @@ data class Strings(
     val youtubeApp: String, val youtubeAppDesc: String, val opensIn: String, val autoSmartTube: String, val searching: String,
     val homeLayout: String, val layoutBubbles: String, val layoutSlider: String, val layoutBlob: String, val layoutDesc: String,
     val otherServices: String, val otherServicesDesc: String, val otherServicesNone: String, val disable: String,
+    /** Datum na engleskom (engleski i svi zabavni jezici). */
+    val englishDate: Boolean = false,
 ) {
     fun title(screen: Screen): String = when (screen) {
         Screen.HOME -> home
@@ -83,7 +85,20 @@ data class Strings(
     }.uppercase()
 
     companion object {
-        fun of(language: Language) = if (language == Language.EN) EN else SR
+        fun of(language: Language) = when (language) {
+            Language.SR -> SR
+            Language.EN -> EN
+            Language.PIRATE -> FunStrings.PIRATE
+            Language.YODA -> FunStrings.YODA
+            Language.KLINGON -> FunStrings.KLINGON
+            Language.MEDIEVAL -> FunStrings.MEDIEVAL
+            Language.ROBOT -> FunStrings.ROBOT
+            Language.CAVEMAN -> FunStrings.CAVEMAN
+            Language.CHEF -> FunStrings.CHEF
+            Language.LEET -> FunStrings.LEET
+            Language.VALLEY -> FunStrings.VALLEY
+            Language.SHAKESPEARE -> FunStrings.SHAKESPEARE
+        }
 
         val SR = Strings(
             home = "Početna", cinema = "Bioskop", music = "Muzika", settings = "Podešavanja", apps = "Aplikacije", search = "Pretraga",
@@ -106,7 +121,7 @@ data class Strings(
             emptyMusic = "Muzičke aplikacije još nisu objavile playliste. Otvori Spotify, Deezer ili radio aplikaciju pa se vrati ovde.",
             setAndroid = "Android", setAndroidDesc = "Sistemska podešavanja",
             setGeneralDesc = "Launcher, Home dugme", setProfileDesc = "Ime i godište", setAppearanceDesc = "Traka, pozadina, ikone",
-            setAppsDesc = "Feed i pretraga", setLanguageDesc = "Srpski / English",
+            setAppsDesc = "Feed i pretraga", setLanguageDesc = "Srpski, English i 10 zabavnih",
             on = "Uključeno", off = "Isključeno", open = "Otvori",
             defaultLauncher = "Podrazumevani launcher", defaultLauncherYes = "Maverick je podrazumevani launcher.",
             defaultLauncherNo = "Maverick još nije podrazumevani launcher.", change = "Promeni",
@@ -211,7 +226,7 @@ data class Strings(
             emptyMusic = "Music apps haven't published playlists yet. Open Spotify, Deezer or a radio app, then come back.",
             setAndroid = "Android", setAndroidDesc = "System settings",
             setGeneralDesc = "Launcher, Home button", setProfileDesc = "Name and birth year", setAppearanceDesc = "Dock, background, icons",
-            setAppsDesc = "Feed and search", setLanguageDesc = "Srpski / English",
+            setAppsDesc = "Feed and search", setLanguageDesc = "Srpski, English and 10 fun ones",
             on = "On", off = "Off", open = "Open",
             defaultLauncher = "Default launcher", defaultLauncherYes = "Maverick is the default launcher.",
             defaultLauncherNo = "Maverick is not the default launcher yet.", change = "Change",
@@ -293,6 +308,7 @@ data class Strings(
             homeLayout = "Home screen", layoutBubbles = "Bubbles", layoutSlider = "Slide bar", layoutBlob = "Big bubble",
             layoutDesc = "Theme of the whole launcher: wobbling bubbles, a sliding glass bar, glass tiles or one big bubble that swells at the selection.",
             otherServices = "Other launchers' services", otherServicesDesc = "Other launchers' accessibility services bring them back on screen. Turn them off here (remembered for restore).", otherServicesNone = "None enabled", disable = "Turn off",
+            englishDate = true,
         )
     }
 }

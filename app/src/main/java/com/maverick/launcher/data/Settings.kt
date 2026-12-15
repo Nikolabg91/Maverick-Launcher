@@ -13,6 +13,17 @@ import java.util.UUID
 enum class Language(val label: String, val locale: Locale) {
     SR("Srpski", Locale.forLanguageTag("sr-Latn-RS")),
     EN("English", Locale.US),
+    // Zabavni jezici (zasnovani na engleskom).
+    PIRATE("Pirate English · Gusarski", Locale.US),
+    YODA("Yoda Speak · Star Wars", Locale.US),
+    KLINGON("Klingon · Star Trek", Locale.US),
+    MEDIEVAL("Medieval / Fantasy · Srednji vek", Locale.US),
+    ROBOT("Robot Speak · Robotski", Locale.US),
+    CAVEMAN("Caveman · Pećinski čovek", Locale.US),
+    CHEF("Swedish Chef · Muppet stil", Locale.US),
+    LEET("Leetspeak · Hakerski", Locale.US),
+    VALLEY("Valley Girl · Američki sleng", Locale.US),
+    SHAKESPEARE("Shakespeare · Starinski engleski", Locale.US),
 }
 
 enum class DockMode { ON_DEMAND, ALWAYS, OFF }

@@ -311,6 +311,23 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         if (req.go) _searchGo.value++
     }
 
+    private val _musicJump = MutableStateFlow<Pair<String, Int>?>(null)
+    val musicJump: StateFlow<Pair<String, Int>?> = _musicJump.asStateFlow()
+
+    /** Sa telefona: Bioskop na izabranom tabu. */
+    fun remoteMediaTab(tab: MediaTab) {
+        _mediaTab.value = tab
+        openScreen(Screen.MEDIA)
+    }
+
+    /** Sa telefona: ekran Muzika (ako ima sadrzaja) i fokus na sekciju. */
+    fun remoteMusicJump(section: String) {
+        val f = musicFeed.value
+        if (f.nowPlaying == null && f.recent.isEmpty() && f.playlists.isEmpty() && f.genres.isEmpty()) return
+        if (_screen.value != Screen.MUSIC) openScreen(Screen.MUSIC)
+        _musicJump.value = section to ((_musicJump.value?.second ?: 0) + 1)
+    }
+
     fun openScreen(screen: Screen) {
         if (screen == Screen.SEARCH) _searchTube.value = false
         _screen.value = screen

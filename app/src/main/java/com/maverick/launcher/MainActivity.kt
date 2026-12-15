@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
 package com.maverick.launcher
 
 import android.Manifest
@@ -17,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.debounce
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -61,6 +64,25 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Ostale komande sa telefona (TV / Bioskop / Muzika, pusti rezultat pretrage).
+        lifecycleScope.launch {
+            com.maverick.launcher.remote.RemoteServer.actions.collect { a ->
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runRemote(a)
+                else {
+                    if (pendingSearch == null && pendingAction == null) com.maverick.launcher.remote.RemoteServer.pressHome()
+                    pendingAction = a
+                }
+            }
+        }
+        // Telefon prati jezik launchera i rezultate pretrage.
+        lifecycleScope.launch {
+            viewModel.settings.collect { com.maverick.launcher.remote.RemoteServer.setLanguage(if (it.language == com.maverick.launcher.data.Language.SR) "sr" else "en") }
+        }
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(viewModel.searchQuery, viewModel.searchResults, viewModel.searching) { q, r, busy -> Triple(q, r, busy) }
+                .debounce(150)
+                .collect { (q, results, busy) -> com.maverick.launcher.remote.RemoteServer.publishResults(remoteResultsJson(q, results, busy)) }
+        }
 
         setContent {
             val vm = viewModel
@@ -89,6 +111,7 @@ class MainActivity : ComponentActivity() {
             val musicSourcePicker by vm.musicSourcePicker.collectAsStateWithLifecycle()
             val searching by vm.searching.collectAsStateWithLifecycle()
             val searchGo by vm.searchGo.collectAsStateWithLifecycle()
+            val musicJump by vm.musicJump.collectAsStateWithLifecycle()
             val systemAction by vm.systemAction.collectAsStateWithLifecycle()
             val strings = Strings.of(settings.language)
 
@@ -147,14 +170,7 @@ class MainActivity : ComponentActivity() {
                     checkAdb = { vm.checkAdb(strings.adbOk) },
                     setStockLauncher = { enabled -> vm.setStockLauncher(enabled, strings.done) },
                     revertLauncher = { vm.revertLauncher(strings.done, ::openPreviousHome) },
-                    optimize = {
-                        vm.closeDock()
-                        toast(strings.optimizing)
-                        lifecycleScope.launch {
-                            val r = vm.optimize()
-                            toast(if (r.usedAdb) strings.optimizeDone(r.stoppedApps, r.freedMb) else strings.optimizeNoAdb(r.freedMb))
-                        }
-                    },
+                    optimize = ::optimizeNow,
                 )
             }
             CompositionLocalProvider(LocalStrings provides strings) {
@@ -186,6 +202,7 @@ class MainActivity : ComponentActivity() {
                             musicSourcePicker = musicSourcePicker,
                             searching = searching,
                             searchGo = searchGo,
+                            musicJump = musicJump,
                             systemAction = systemAction,
                         ),
                         actions = actions,
@@ -209,6 +226,52 @@ class MainActivity : ComponentActivity() {
     }
 
     private var pendingSearch: com.maverick.launcher.remote.RemoteSearch? = null
+    private var pendingAction: com.maverick.launcher.remote.RemoteAction? = null
+
+    /** Optimizacija (dock / telefon): poruka na TV-u pre i posle. */
+    private fun optimizeNow() {
+        val strings = Strings.of(viewModel.settings.value.language)
+        viewModel.closeDock()
+        toast(strings.optimizing)
+        lifecycleScope.launch {
+            val r = viewModel.optimize()
+            toast(if (r.usedAdb) strings.optimizeDone(r.stoppedApps, r.freedMb) else strings.optimizeNoAdb(r.freedMb))
+        }
+    }
+
+    private fun runRemote(a: com.maverick.launcher.remote.RemoteAction) {
+        when (a) {
+            is com.maverick.launcher.remote.RemoteAction.Open -> when (a.section) {
+                "tv" -> { viewModel.closeDock(); viewModel.openTv(::launch) }
+                "cinema" -> viewModel.openScreen(com.maverick.launcher.ui.Screen.MEDIA)
+                "music" -> { viewModel.closeDock(); viewModel.openMusic(::launch) }
+                "movies" -> viewModel.remoteMediaTab(com.maverick.launcher.data.MediaTab.MOVIES)
+                "series" -> viewModel.remoteMediaTab(com.maverick.launcher.data.MediaTab.SERIES)
+                "tube" -> viewModel.remoteMediaTab(com.maverick.launcher.data.MediaTab.YOUTUBE)
+                "recent", "playlists", "genres" -> viewModel.remoteMusicJump(a.section)
+                "optimize" -> optimizeNow()
+            }
+            is com.maverick.launcher.remote.RemoteAction.OpenResult ->
+                viewModel.searchResults.value.firstOrNull { "${it.item.id}-${it.source.id}" == a.key }?.let { openContent(it.item, it.source) }
+        }
+    }
+
+    /** Rezultati za telefon: kljuc, naslov, podnaslov (godina · zanr/opis), izvor, slika. */
+    private fun remoteResultsJson(query: String, results: List<com.maverick.launcher.data.SearchResult>, busy: Boolean): String {
+        val items = org.json.JSONArray()
+        results.take(40).forEach { r ->
+            val sub = listOfNotNull(r.item.year?.toString(), r.item.subtitle ?: r.item.genre).joinToString(" · ")
+            items.put(
+                org.json.JSONObject()
+                    .put("k", "${r.item.id}-${r.source.id}")
+                    .put("t", r.item.title)
+                    .put("s", sub)
+                    .put("b", r.source.name)
+                    .put("i", r.item.imageUrl ?: ""),
+            )
+        }
+        return org.json.JSONObject().put("q", query).put("busy", busy).put("items", items).toString()
+    }
 
     /** true dok je launcher sakriven iza druge aplikacije (onStop -> onStart). */
     private var stopped = false
@@ -230,6 +293,7 @@ class MainActivity : ComponentActivity() {
         viewModel.onResume()
         // Pretraga sa telefona koja je stigla dok je bila otvorena druga aplikacija.
         pendingSearch?.let { viewModel.remoteSearch(it); pendingSearch = null }
+        pendingAction?.let { runRemote(it); pendingAction = null }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

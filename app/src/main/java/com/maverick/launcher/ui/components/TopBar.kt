@@ -224,7 +224,7 @@ fun HomeTopBar(
         }
         if (show.date) {
             Text(
-                text = remember(now.time / 86_400_000L, strings) { formatDate(now, strings.dateFormat, strings.home == "Home") },
+                text = remember(now.time / 86_400_000L, strings) { formatDate(now, strings.dateFormat, strings.englishDate) },
                 style = MaterialTheme.typography.titleSmall,
                 color = Color.White.copy(alpha = 0.75f),
             )

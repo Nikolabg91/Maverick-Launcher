@@ -456,7 +456,7 @@ private fun AppChoiceRow(
 
 private fun Set<String>.toggle(id: String) = if (id in this) this - id else this + id
 
-/** JEZIK: srpski / engleski. */
+/** JEZIK: srpski, engleski i zabavni jezici (FunStrings). */
 @Composable
 fun LanguageSettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: Boolean) {
     val s = LocalStrings.current

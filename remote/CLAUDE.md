@@ -11,21 +11,24 @@ Development of the remote happens in its own chat; launcher work stays in the ot
 
 ## Files (`remote/src/main/java/com/maverick/remote/`)
 - `MainActivity.kt` — pages SCAN / REMOTE / KEYBOARD / OFFLINE (`AnimatedContent`: search slides the remote up, keyboard comes from below). Connects in `onStart`, `pause()` in `onStop` (no connection in background), client kept across rotation.
-- `RemoteClient.kt` — `Tv` (parsed from QR, saved in prefs "tv"), `Link` state, single TCP socket with `tcpNoDelay`, outbox channel, auto-reconnect every 800 ms, ping `P` every 4 s, stale commands dropped on reconnect. `disconnect()` = user chose offline (no auto-reconnect), `pause()` = temporary.
-- `RemoteScreen.kt` — main remote UI (compact header SSID · TV name, D-pad, sliding play/pause, volume, ⋮ menu rescan/disconnect). No divider lines.
-- `KeyboardScreen.kt` — TV search: top slider Filmovi/Serije | Tube, query sent live, Pretraži = `SG`.
+- `RemoteClient.kt` — `Tv` (parsed from QR, saved in prefs "tv"), `Link` state, `lang` (sr/en from the TV), `Results`/`TvResult` (search results from the TV), single TCP socket with `tcpNoDelay`, outbox channel, auto-reconnect every 800 ms, ping `P` every 4 s, stale commands dropped on reconnect. `disconnect()` = user chose offline (no auto-reconnect), `pause()` = temporary.
+- `RemoteScreen.kt` — main remote, minimal flat style, two columns: header (status dot + TV name, optimize button `O optimize`, ⋮ rescan/disconnect; no frame, no SSID) → section bubbles (`Bubbles.kt`: TV / BIOSKOP / MUZIKA; Bioskop → FILMOVI/SERIJE/TUBE, Muzika → ISTORIJA/PLEJLISTE/ŽANROVI, no back bubble: phone Back/Home keys reset the row; bubbles inflate staggered and jelly-wobble on tap) → left: Back/Home bubble pills (wobble on release) above the D-pad = one big bubble with an OK bubble inside (quadrant hit test, pressed quarter lights up, key repeat; release wobbles the big bubble along the pressed axis, OK wobbles its own); right: frameless thin volume line (+ mute icon) whose thumb grows with the level while dragging and springs back with a wobble on release → bottom: search pill + round play/pause (icon toggles). No MENU / previous / next.
+- `KeyboardScreen.kt` — TV search: scope slider Filmovi i serije | Tube, query sent live; results from the TV listed below (poster via Coil, title, year · genre, source app), scroll hides the keyboard, tap = `SO key` and back to the remote. IME Search = `SG`.
+- `Strings.kt` — `RStrings` SR/EN; language follows the launcher (`L` / OK field 5).
 - `ScanScreen.kt` — CameraX + zxing QR scan.
-- `Glass.kt` — glass look (`remoteBackground`, `RemoteKey` etc.). UI designed at 380x780 dp and scaled to the screen.
+- `Glass.kt` — `bubble()` surface + `Animatable.wobble()` (shared by all bubbles), `RemoteKey(bubble = true)`; surfaces: calm near-black `remoteBackground`, `glass()` = faint fill + hairline border (name kept), `RemoteKey`. UI designed at 380x780 dp and scaled to the screen.
 - Design source: `../Android Daljinski/Daljinski Mobilni.jpeg`.
 
 ## Protocol (TV side: `app/.../launcher/remote/RemoteServer.kt`, TCP 8642)
 - QR: `maverick://connect?h=ip&p=port&k=token&n=tv&w=wifi` (shown by `RemoteQrDialog` in `app/.../ui/components/Overlays.kt`).
-- Handshake: `HELLO <token> <urlencoded phone model>` → `OK name|wifi|vol|max` or `DENIED`.
-- Commands (one per line): `D/R/U <keycode>` (down/repeat/up), `K <keycode>` (tap), `T <text>`, `V 0..1000` (volume), `S m|t <query>` (search Bioskop / Tube), `SG` (go to results), `P` (ping → `P`).
+- Handshake: `HELLO <token> <urlencoded phone model>` → `OK name|wifi|vol|max|lang` or `DENIED`.
+- Phone → TV (one per line): `D/R/U <keycode>` (down/repeat/up), `K <keycode>` (tap), `T <text>`, `V 0..1000` (volume), `S m|t <query>` (search Bioskop / Tube), `SG` (go to results), `SO <key>` (play result, key = `<itemId>-<sourceId>`), `O tv|cinema|music` (open section like the Home bubble), `O movies|series|tube` (Bioskop on that tab), `O recent|playlists|genres` (Muzika, focus that section; ignored if the music feed is empty), `O optimize` (same as the dock's Optimizacija, toast on the TV), `P` (ping → `P`).
+- TV → phone: `P`, `L sr|en` (language changed), `RS <json>` = `{q, busy, items:[{k,t,s,b,i}]}` (key, title, subtitle, source name, image url), max 40, sent on every result change (debounced 150 ms).
+- TV side of `O`/`SO`: `RemoteServer.actions` → `MainActivity.runRemote` (if the launcher is in the background it presses HOME first and runs it on resume).
 - Keys injected on the TV by `Injector.java` via local ADB shell (`app_process`, scrcpy-style). Needs the TV's "allow USB debugging" prompt accepted once. Volume via `AudioManager`, or VOLUME± keys when volume is fixed (HDMI-CEC).
 - Any protocol change must be made on both sides (remote + `RemoteServer.kt`) and stay backward-tolerant where cheap (old phone app ↔ new launcher).
 - TV-side search handling: `MainActivity.kt` collects `RemoteServer.searches`; from another app it injects HOME first and applies on resume; `LauncherViewModel.remoteSearch` (Tube = YouTube results only).
 
 ## Notes
-- UI text is Serbian (latin) hard-coded in the composables (no i18n in the remote yet).
+- UI text in `Strings.kt` (SR/EN, follows the TV language). Style goal: minimal and professional — no glow dots, no gradients on keys, no coloured accents.
 - Testing the full chain needs the launcher on the TV too: `./gradlew :app:assembleRelease --no-daemon` + `adb install -r` (installing is allowed; never change the TV's launcher setup).

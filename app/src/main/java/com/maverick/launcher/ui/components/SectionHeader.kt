@@ -38,13 +38,14 @@ fun SectionCircle(screen: Screen, modifier: Modifier = Modifier, size: Dp = 92.d
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        // Dugi naslovi (zabavni jezici) se prelome u 2 reda i smanje da stanu u krug.
+        FitText(
             text = title,
             color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = if (title.length > 8) 11.sp else 14.sp,
-            letterSpacing = 1.sp,
-            maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, fontSize = if (title.length > 8) 12.sp else 14.sp, letterSpacing = 1.sp),
+            maxLines = if (title.trim().contains(' ')) 2 else 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 14.dp),
         )
     }
 }

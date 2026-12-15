@@ -71,6 +71,8 @@ data class LauncherUiState(
     val searching: Boolean = false,
     /** Povecava se kad telefon posalje ENTER: fokus prelazi na rezultate. */
     val searchGo: Int = 0,
+    /** Telefon trazi fokus na sekciju Muzike ("recent" / "playlists" / "genres"); broj = svaki novi zahtev. */
+    val musicJump: Pair<String, Int>? = null,
     val musicSourcePicker: MusicSourcePicker? = null,
     val systemAction: SystemActionState = SystemActionState(),
 ) {

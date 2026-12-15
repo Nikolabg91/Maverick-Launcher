@@ -3,6 +3,7 @@ package com.maverick.launcher.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,12 +22,12 @@ fun BubbleLabel(icon: ImageVector, label: String, subtitle: String? = null, comp
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(if (compact) 54.dp else 64.dp))
         Spacer(Modifier.height(if (compact) 10.dp else 12.dp))
-        Text(
+        com.maverick.launcher.ui.components.FitText(
             text = label,
-            maxLines = 1,
             style = (if (compact) MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp) else MaterialTheme.typography.titleLarge)
                 .copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             color = Color.White,
+            modifier = Modifier.padding(horizontal = 18.dp),
         )
         if (subtitle != null) {
             Text(
