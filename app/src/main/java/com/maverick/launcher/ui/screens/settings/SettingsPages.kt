@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.runtime.Composable
@@ -102,7 +103,7 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
                 }
             }
             item {
-                val anyEnabled = sys.stockLaunchers.any { it.enabled }
+                val anyEnabled = sys.stockLaunchers.any { it.enabled && !it.guarded }
                 ActionRow(s.stockLauncher, s.stockLauncherDesc) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -146,14 +147,48 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
             item { SwitchRow(s.homeOverride, s.homeOverrideDesc, set.overrideHome, focusEnabled) { v -> actions.updateSettings { it.copy(overrideHome = v) } } }
             item { SwitchRow(s.skipStock, s.skipStockDesc, set.skipStockLauncher, focusEnabled) { v -> actions.updateSettings { it.copy(skipStockLauncher = v) } } }
         },
+        SettingsSection("sound", s.secSound, audioSummary(state, s), Icons.Filled.VolumeUp) {
+            val audio = state.audio
+            val outputs = audio.outputs
+            val keys = listOf(null, com.maverick.launcher.data.AudioControl.AUTO) + outputs.map { it.key }
+            val labels = listOf(s.outputSystem, s.outputAuto) + outputs.map { "${it.name} (${it.cardId})" }
+            item {
+                ActionRow(s.volume, s.volumeDesc) {
+                    Choice("−", false, focusEnabled) { actions.changeVolume(-1) }
+                    Text("${audio.volume * 100 / audio.maxVolume.coerceAtLeast(1)} %", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(64.dp))
+                    Choice("+", false, focusEnabled) { actions.changeVolume(1) }
+                }
+            }
+            item {
+                val now = audio.active?.name ?: s.audioDefault
+                val desc = s.audioOutputDesc + "\n" + s.audioNow + ": " + now + (audio.monitor?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+                DropdownRow(s.audioOutput, desc, labels, keys.indexOf(state.device.audioOutput).coerceAtLeast(0), focusEnabled) { i ->
+                    actions.setAudioOutput(keys[i])
+                }
+            }
+            item { SwitchRow(s.mixerMax, s.mixerMaxDesc, state.device.audioMixer, focusEnabled) { v -> actions.setAudioMixer(v) } }
+            item {
+                ActionRow(s.testSound, s.testSoundDesc) {
+                    Choice(s.play, false, focusEnabled) { actions.testSound() }
+                }
+            }
+        },
         SettingsSection("optimize", s.optimize, if (set.autoOptimize) s.on else s.off, Icons.Filled.Speed) {
             item { SwitchRow(s.autoOptimize, s.autoOptimizeDesc, set.autoOptimize, focusEnabled) { v -> actions.updateSettings { it.copy(autoOptimize = v) } } }
         },
     )
+    LaunchedEffect(Unit) { actions.refreshAudio() }
     val showBanner = action.busy || action.message != null
     val banner: @Composable () -> Unit = { StatusText(!action.error, if (action.busy) s.working else action.message.orEmpty()) }
     SettingsSplitPage(Screen.SET_GENERAL, focusEnabled, sections, banner = banner.takeIf { showBanner })
 }
+
+private fun audioSummary(state: LauncherUiState, s: com.maverick.launcher.ui.i18n.Strings): String =
+    when (state.device.audioOutput) {
+        null -> s.outputSystem
+        com.maverick.launcher.data.AudioControl.AUTO -> s.outputAuto
+        else -> state.audio.outputs.find { it.key == state.device.audioOutput }?.name ?: state.device.audioOutput.orEmpty()
+    }
 
 /** PROFIL: lista profila (prebaci / obrisi), izmena aktivnog, dodavanje. */
 @Composable

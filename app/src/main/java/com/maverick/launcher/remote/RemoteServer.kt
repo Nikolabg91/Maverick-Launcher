@@ -69,6 +69,9 @@ object RemoteServer {
     private var virtualVolume = 500
     private var lastSearch = RemoteSearch(false, "")
 
+    /** The launcher already decided (once per process, i.e. per boot) whether to open the QR by itself. */
+    @Volatile var autoQrDone = false
+
     /** Jezik launchera (sr/en) – telefon po njemu menja natpise. */
     @Volatile private var language = "sr"
 

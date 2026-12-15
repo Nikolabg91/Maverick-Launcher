@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
             val searchGo by vm.searchGo.collectAsStateWithLifecycle()
             val musicJump by vm.musicJump.collectAsStateWithLifecycle()
             val systemAction by vm.systemAction.collectAsStateWithLifecycle()
+            val audio by vm.audio.collectAsStateWithLifecycle()
             val strings = Strings.of(settings.language)
 
             val actions = remember(strings) {
@@ -161,6 +162,11 @@ class MainActivity : ComponentActivity() {
                     removePin = vm::removePin,
                     toggleLockedApp = vm::toggleLockedApp,
                     disableOtherLauncherServices = { vm.disableOtherLauncherServices(strings.done) },
+                    refreshAudio = vm::refreshAudio,
+                    setAudioOutput = { vm.setAudioOutput(it, strings.done) },
+                    setAudioMixer = { vm.setAudioMixer(it, strings.done) },
+                    changeVolume = vm::changeVolume,
+                    testSound = vm::testSound,
                     openTv = { vm.openTv(::launch) },
                     openMusic = { vm.openMusic(::launch) },
                     pickApp = vm::pickApp,
@@ -207,6 +213,7 @@ class MainActivity : ComponentActivity() {
                             searchGo = searchGo,
                             musicJump = musicJump,
                             systemAction = systemAction,
+                            audio = audio,
                         ),
                         actions = actions,
                     )
@@ -483,7 +490,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun tryStart(intent: Intent): Boolean = try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(com.maverick.launcher.data.FlutterCompat.apply(this, intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: ActivityNotFoundException) {
         false

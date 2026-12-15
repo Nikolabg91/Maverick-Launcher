@@ -8,7 +8,8 @@ import android.provider.Settings
 
 data class HomeApp(val packageName: String, val label: String, val component: ComponentName)
 
-data class StockLauncher(val packageName: String, val label: String, val enabled: Boolean)
+/** [guarded] = must never be disabled (Google TV: SetupWraith loops on Home without LauncherX). */
+data class StockLauncher(val packageName: String, val label: String, val enabled: Boolean, val guarded: Boolean = false)
 
 data class SystemState(
     val isDefaultLauncher: Boolean = false,
@@ -70,8 +71,16 @@ object LauncherSystem {
             .map { HomeApp(it.activityInfo.packageName, it.loadLabel(pm).toString(), ComponentName(it.activityInfo.packageName, it.activityInfo.name)) }
     }
 
+    /**
+     * Google TV: when LauncherX is disabled, SetupWraith's RecoveryActivity takes Home, fails to re-enable
+     * LauncherX ("HomeActivity not found") and is restarted ~20x a second -> black screen, CPU at 100%.
+     * So LauncherX stays enabled there; Maverick wins Home through the HOME role anyway.
+     */
+    private const val SETUP_WRAITH = "com.google.android.tungsten.setupwraith"
+
     fun stockLaunchers(context: Context): List<StockLauncher> {
         val pm = context.packageManager
+        val wraith = runCatching { pm.getApplicationInfo(SETUP_WRAITH, PackageManager.MATCH_DISABLED_COMPONENTS) }.isSuccess
         return STOCK_LAUNCHERS.mapNotNull { pkg ->
             val info = runCatching { pm.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS) }.getOrNull() ?: return@mapNotNull null
             val state = runCatching { pm.getApplicationEnabledSetting(pkg) }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
@@ -80,7 +89,7 @@ object LauncherSystem {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
                 else -> false
             }
-            StockLauncher(pkg, info.loadLabel(pm).toString(), enabled)
+            StockLauncher(pkg, info.loadLabel(pm).toString(), enabled, guarded = wraith && pkg == STOCK_LAUNCHERS.first())
         }
     }
 

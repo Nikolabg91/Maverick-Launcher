@@ -118,6 +118,12 @@ data class DeviceState(
     val previousAccessibility: String? = null,
     /** Sistemski launcheri koje je iskljucio Maverick (samo njih vraca). */
     val disabledByUs: Set<String> = emptySet(),
+    /** Launcheri kojima je Maverick oduzeo WRITE_SECURE_SETTINGS (inace posle restarta sami vrate svoj servis pristupacnosti). */
+    val revokedByUs: Set<String> = emptySet(),
+    /** Izlaz zvuka koji Maverick postavlja pri svakom pokretanju (null = ne dira, "auto", ili "PCH#3"). */
+    val audioOutput: String? = null,
+    /** Uz izlaz: ALSA mikser (Master/PCM/IEC958) ukljucen i na maksimumu. */
+    val audioMixer: Boolean = true,
     /** Prvo pokretanje: pitanje za automatsko podesavanje je vec postavljeno. */
     val setupPromptShown: Boolean = false,
     /** SHA-256 PIN-a za zakljucane aplikacije (null = nema PIN-a). */
@@ -272,6 +278,9 @@ class SettingsRepository private constructor(context: Context) {
             previousHome = o.optString("previousHome").ifBlank { null },
             previousAccessibility = if (o.has("previousAccessibility")) o.optString("previousAccessibility") else null,
             disabledByUs = o.optJSONArray("disabledByUs").strings().toSet(),
+            revokedByUs = o.optJSONArray("revokedByUs").strings().toSet(),
+            audioOutput = o.optString("audioOutput").ifBlank { null },
+            audioMixer = o.optBoolean("audioMixer", true),
             setupPromptShown = o.optBoolean("setupPromptShown", false),
             pinHash = o.optString("pinHash").ifBlank { null },
             lockedApps = o.optJSONArray("lockedApps").strings().toSet(),
@@ -282,6 +291,9 @@ class SettingsRepository private constructor(context: Context) {
         put("previousHome", d.previousHome ?: "")
         d.previousAccessibility?.let { put("previousAccessibility", it) }
         put("disabledByUs", JSONArray(d.disabledByUs.toList()))
+        put("revokedByUs", JSONArray(d.revokedByUs.toList()))
+        put("audioOutput", d.audioOutput ?: "")
+        put("audioMixer", d.audioMixer)
         put("setupPromptShown", d.setupPromptShown)
         put("pinHash", d.pinHash ?: "")
         put("lockedApps", JSONArray(d.lockedApps.toList()))

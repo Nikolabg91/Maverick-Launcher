@@ -12,6 +12,10 @@ class MaverickApp : Application(), ImageLoaderFactory {
         super.onCreate()
         // Server za daljinski na telefonu (aplikacija "Maverick daljinski", ista Wi-Fi mreza).
         com.maverick.launcher.remote.RemoteServer.start(this)
+        // Drugi launcheri (tvOS) ne smeju da preuzmu Home dok je Maverick podrazumevani.
+        com.maverick.launcher.data.LauncherGuard.start(this)
+        // Izlaz zvuka (HDMI/analogni) se postavlja pri svakom pokretanju, bez posebne aplikacije.
+        com.maverick.launcher.data.AudioControl.startBoot(this)
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

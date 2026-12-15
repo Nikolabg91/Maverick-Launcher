@@ -75,6 +75,7 @@ data class LauncherUiState(
     val musicJump: Pair<String, Int>? = null,
     val musicSourcePicker: MusicSourcePicker? = null,
     val systemAction: SystemActionState = SystemActionState(),
+    val audio: com.maverick.launcher.data.AudioState = com.maverick.launcher.data.AudioState(),
 ) {
     val dockSettings: DockSettings get() = settings.dock
     /** Aktivni profil; null kad nijedan profil nije definisan (tada se profil ne prikazuje u gornjoj traci). */
@@ -113,6 +114,11 @@ class LauncherActions(
     val removePin: () -> Unit = {},
     val toggleLockedApp: (String) -> Unit = {},
     val disableOtherLauncherServices: () -> Unit = {},
+    val refreshAudio: () -> Unit = {},
+    val setAudioOutput: (String?) -> Unit = {},
+    val setAudioMixer: (Boolean) -> Unit = {},
+    val changeVolume: (Int) -> Unit = {},
+    val testSound: () -> Unit = {},
     val openTv: () -> Unit = {},
     val openMusic: () -> Unit = {},
     val pickApp: (AppPickerKind) -> Unit = {},

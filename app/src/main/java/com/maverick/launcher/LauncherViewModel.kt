@@ -1,5 +1,6 @@
 package com.maverick.launcher
 
+import android.content.pm.PackageManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -427,7 +428,9 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
             settingsRepository.updateDevice { it.copy(disabledByUs = it.disabledByUs - targets.toSet()) }
         } else {
             snapshotPreviousHome()
-            val targets = stock.filter { it.enabled }.map { it.packageName }
+            // Guarded launchers stay on (and are healed if an older version turned them off).
+            stock.filter { it.guarded && !it.enabled }.forEach { adb.shell("pm enable ${it.packageName}") }
+            val targets = stock.filter { it.enabled && !it.guarded }.map { it.packageName }
             targets.forEach { adb.shell("pm disable-user --user 0 $it") }
             settingsRepository.updateDevice { it.copy(disabledByUs = it.disabledByUs + targets) }
         }
@@ -444,6 +447,9 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         settingsRepository.update { it.copy(overrideHome = false, skipStockLauncher = false) }
         try {
             s.disabledByUs.forEach { adb.shell("pm enable $it") }
+            // Home first: LauncherGuard puts the other launcher's services back off while Maverick holds Home.
+            s.previousHome?.let { adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME $it") }
+            (s.revokedByUs + listOfNotNull(s.previousHome)).forEach { runCatching { adb.shell("pm grant $it $WRITE_SECURE") } }
             val ours = app.packageName + "/"
             val current = LauncherSystem.accessibilityServices(app)
             val wanted = (current.split(':') + s.previousAccessibility.orEmpty().split(':'))
@@ -452,8 +458,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
                 adb.shell("settings put secure enabled_accessibility_services '$wanted'")
                 adb.shell("settings put secure accessibility_enabled ${if (wanted.isEmpty()) 0 else 1}")
             }
-            s.previousHome?.let { adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME $it") }
-            settingsRepository.updateDevice { it.copy(disabledByUs = emptySet()) }
+            settingsRepository.updateDevice { it.copy(disabledByUs = emptySet(), revokedByUs = emptySet()) }
             openHome(s.previousHome)
             okText
         } catch (e: Exception) {
@@ -700,6 +705,48 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
             adb.shell("settings put secure enabled_accessibility_services '$kept'")
             if (kept.isEmpty()) adb.shell("settings put secure accessibility_enabled 0")
         }
+        // A launcher holding WRITE_SECURE_SETTINGS (e.g. tvOS Launcher) re-enables its service at boot and takes
+        // Home back; without the permission it can't.
+        val revoked = (homes - app.packageName).filter { pkg ->
+            app.packageManager.checkPermission(WRITE_SECURE, pkg) == PackageManager.PERMISSION_GRANTED &&
+                runCatching { adb.shell("pm revoke $pkg $WRITE_SECURE") }.isSuccess
+        }
+        if (revoked.isNotEmpty()) settingsRepository.updateDevice { it.copy(revokedByUs = it.revokedByUs + revoked) }
         okText
+    }
+
+    // ---------- Zvuk ----------
+
+    private val _audio = MutableStateFlow(com.maverick.launcher.data.AudioState())
+    val audio: StateFlow<com.maverick.launcher.data.AudioState> = _audio.asStateFlow()
+
+    fun refreshAudio() {
+        viewModelScope.launch { _audio.value = com.maverick.launcher.data.AudioControl.scan(app) }
+    }
+
+    /** null = Maverick ne dira izlaz; "auto" ili kljuc uredjaja = postavi sada i pri svakom pokretanju. */
+    fun setAudioOutput(choice: String?, okText: String) = runSystem {
+        settingsRepository.updateDevice { it.copy(audioOutput = choice) }
+        val target = choice?.let { com.maverick.launcher.data.AudioControl.apply(app, it, device.value.audioMixer) }
+        delay(1500)
+        _audio.value = com.maverick.launcher.data.AudioControl.scan(app)
+        target?.let { "$okText: ${it.name}" } ?: okText
+    }
+
+    fun setAudioMixer(on: Boolean, okText: String) = runSystem {
+        settingsRepository.updateDevice { it.copy(audioMixer = on) }
+        device.value.audioOutput?.let { if (on) com.maverick.launcher.data.AudioControl.apply(app, it, true) }
+        okText
+    }
+
+    fun changeVolume(delta: Int) {
+        val v = com.maverick.launcher.data.AudioControl.setVolume(app, delta)
+        _audio.value = _audio.value.copy(volume = v)
+    }
+
+    fun testSound() = com.maverick.launcher.data.AudioControl.testTone()
+
+    private companion object {
+        const val WRITE_SECURE = "android.permission.WRITE_SECURE_SETTINGS"
     }
 }

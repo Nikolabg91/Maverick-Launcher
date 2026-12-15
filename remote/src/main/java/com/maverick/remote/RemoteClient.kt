@@ -70,7 +70,11 @@ data class Results(val query: String = "", val busy: Boolean = false, val items:
  * redom iz reda cekanja. Ako veza pukne, sama se ponovo uspostavlja.
  */
 class RemoteClient(context: Context) {
-    private val prefs = context.getSharedPreferences("tv", Context.MODE_PRIVATE)
+    // Device-protected storage: daljinski je pocetni ekran i pokrece se pre otkljucavanja (direct boot).
+    private val prefs = context.createDeviceProtectedStorageContext().run {
+        moveSharedPreferencesFrom(context, "tv")
+        getSharedPreferences("tv", Context.MODE_PRIVATE)
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private var job: Job? = null

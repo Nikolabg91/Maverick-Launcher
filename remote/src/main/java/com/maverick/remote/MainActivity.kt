@@ -2,9 +2,13 @@ package com.maverick.remote
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -49,6 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Kao pocetni ekran: Back na glavnoj strani ne zatvara daljinski (BackHandler-i u Compose-u imaju prednost).
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {} })
         client = (lastCustomNonConfigurationInstance as? RemoteClient) ?: RemoteClient(applicationContext)
         setContent {
             val tv by client.tv.collectAsStateWithLifecycle()
@@ -115,6 +121,19 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // U pozadini nema veze (stedi bateriju); po povratku se odmah ponovo poveze.
         if (!isChangingConfigurations) client.pause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBar()
+    }
+
+    /** Telefon je samo daljinski: bez navigacione trake (prevlacenjem od dna se privremeno pojavi). */
+    private fun hideNavigationBar() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.navigationBars())
+        }
     }
 }
 

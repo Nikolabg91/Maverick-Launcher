@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,22 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     var dockFocusKey by remember { mutableStateOf<String?>(null) }
     var reorderKey by remember { mutableStateOf<String?>(null) }
     var remoteQr by remember { mutableStateOf(state.showRemoteQr) }
+    // No phone remote connected a while after start (boot) -> show the QR once; it closes itself when a phone connects.
+    if (!androidx.compose.ui.platform.LocalInspectionMode.current) {
+        val phones by com.maverick.launcher.remote.RemoteServer.state.collectAsState()
+        var autoQr by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (com.maverick.launcher.remote.RemoteServer.autoQrDone) return@LaunchedEffect
+            kotlinx.coroutines.delay(10_000)
+            if (com.maverick.launcher.remote.RemoteServer.autoQrDone) return@LaunchedEffect
+            com.maverick.launcher.remote.RemoteServer.autoQrDone = true
+            if (com.maverick.launcher.remote.RemoteServer.state.value.phones.isEmpty() && !remoteQr) { autoQr = true; remoteQr = true }
+        }
+        LaunchedEffect(autoQr, phones.phones.isNotEmpty()) {
+            if (autoQr && phones.phones.isNotEmpty()) { kotlinx.coroutines.delay(1500); remoteQr = false; autoQr = false }
+        }
+        if (!remoteQr) autoQr = false
+    }
     if (!state.dockVisible && reorderKey != null) reorderKey = null
     if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) androidx.activity.compose.BackHandler(enabled = reorderKey != null) { dockFocusKey = reorderKey; reorderKey = null }
     val overlayOpen = remoteQr || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
