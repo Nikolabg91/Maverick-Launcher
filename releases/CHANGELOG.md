@@ -2,6 +2,21 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## Remote v0.6.1 – 2026-12-17
+
+Fixes and a roomier layout for the phone remote.
+
+### Downloads
+- `Maverick-Remote-v0.6.1.apk` – phone remote (Android 8.0+)
+- The TV launcher is unchanged: `Maverick-Launcher-v0.5.2.apk`
+
+Installed remotes offer this version by themselves.
+
+### Remote
+- **Back after typing**: Back that hides the phone keyboard now also closes the typing bar and returns to the full remote.
+- **Bigger touchpad**: the D-pad circle is as large as the space allows and centred between Back / Home and the media keys.
+- **Longer volume slider**: it now reaches down to the media keys.
+
 ## Remote v0.6.0 – 2026-12-16
 
 A tidier phone remote with media keys and typing on the TV.

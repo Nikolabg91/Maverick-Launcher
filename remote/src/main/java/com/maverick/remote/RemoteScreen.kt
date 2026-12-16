@@ -2,6 +2,9 @@ package com.maverick.remote
 
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.BasicTextField
@@ -152,26 +155,28 @@ fun RemoteScreen(
                 .requiredSize(DESIGN_W.dp, DESIGN_H.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale },
         ) {
-            Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 20.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 20.dp)) {
                 Header(tv, link, s, send, onDisconnect, onRescan)
                 Spacer(Modifier.height(10.dp))
                 SectionBubbles(s, sections, { sections = it }, send)
                 Spacer(Modifier.height(14.dp))
-                // Navigacija i jacina odmah ispod mehurica sekcija.
-                Row(Modifier.fillMaxWidth().height(338.dp)) {
+                // Navigacija i jacina od mehurica sekcija sve do reda medija.
+                Row(Modifier.fillMaxWidth().weight(1f)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             // Nazad vraca i red mehurica (Bioskop/Muzika → glavni), kao sto TV ide nivo gore.
                             IconKey(Icons.AutoMirrored.Rounded.ArrowBack, KeyEvent.KEYCODE_BACK, send, Modifier.weight(1f)) { sections = Sections.MAIN }
                             IconKey(Icons.Rounded.Home, KeyEvent.KEYCODE_HOME, send, Modifier.weight(1f)) { sections = Sections.MAIN }
                         }
-                        Spacer(Modifier.weight(1f))
-                        DPad(send, Modifier.size(264.dp))
+                        // D-pad: najveci krug koji staje u preostali prostor, centriran.
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            DPad(send, Modifier.size(minOf(maxWidth, maxHeight - 12.dp)))
+                        }
                     }
-                    Spacer(Modifier.width(14.dp))
-                    VolumeSlider(volume, send, Modifier.width(SIDE).fillMaxHeight())
+                    Spacer(Modifier.width(8.dp))
+                    VolumeSlider(volume, send, Modifier.width(48.dp).fillMaxHeight())
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(14.dp))
                 MediaKeys(send)
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -217,6 +222,7 @@ private fun MediaKeys(send: (String) -> Unit) {
  * Kucanje na TV-u: polje iznad tastature telefona. Novi znakovi idu kao `T`, brisanje kao DEL,
  * Enter na tastaturi = ENTER na TV-u (polje se isprazni). Radi u bilo kom polju koje je fokusirano na TV-u.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TypeBar(s: RStrings, send: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     var text by remember { mutableStateOf("") }
@@ -226,6 +232,14 @@ private fun TypeBar(s: RStrings, send: (String) -> Unit, onClose: () -> Unit, mo
     fun close() { keyboard?.hide(); onClose() }
     BackHandler { close() }
     LaunchedEffect(Unit) { if (!inspection) { focus.requestFocus(); keyboard?.show() } }
+    // Back dok je tastatura otvorena prvo skloni tastaturu (to Back nikad ne stigne do nas):
+    // cim tastatura nestane, zatvori i polje i vrati daljinski.
+    val imeOpen = WindowInsets.isImeVisible
+    var imeWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(imeOpen) {
+        if (imeOpen) imeWasOpen = true
+        else if (imeWasOpen) onClose()
+    }
     Row(
         modifier
             .fillMaxWidth()

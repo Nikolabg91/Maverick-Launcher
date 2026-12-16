@@ -9,12 +9,12 @@
     }
   },
   "remote": {
-    "versionCode": 7,
-    "versionName": "0.6.0",
-    "apk": "Maverick-Remote-v0.6.0.apk",
+    "versionCode": 8,
+    "versionName": "0.6.1",
+    "apk": "Maverick-Remote-v0.6.1.apk",
     "notes": {
-      "sr": "Navigacija i jačina odmah ispod sekcija, novi red prethodna / play-pauza / sledeća iznad pretrage, dugme za kucanje na TV-u tastaturom telefona; provera ažuriranja i iz ⋮ menija.",
-      "en": "Navigation and volume right under the sections, a new previous / play-pause / next row above search, a button to type on the TV with the phone keyboard; check for updates from the ⋮ menu too."
+      "sr": "Back posle kucanja vraća ceo daljinski, veći centriran D-pad i duži klizač jačine.",
+      "en": "Back after typing returns to the full remote, a bigger centred D-pad and a longer volume slider."
     }
   }
 }
