@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,18 +62,30 @@ object RemoteUpdater {
         return if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
     }
 
+    /** Zahtev za proveru: (brojac, rucno). Automatski pri svakom povratku u aplikaciju, rucno iz ⋮ menija. */
+    val requests = kotlinx.coroutines.flow.MutableStateFlow(0 to false)
+    private var lastAuto = 0L
+
+    fun request(manual: Boolean) {
+        // Automatski najvise jednom na sat (daljinski moze danima da radi kao pocetni ekran telefona).
+        if (!manual && System.currentTimeMillis() - lastAuto < 3_600_000L) return
+        if (!manual) lastAuto = System.currentTimeMillis()
+        requests.value = (requests.value.first + 1) to manual
+    }
+
+    /** null = nema nove verzije; izuzetak = nije moglo da se proveri (mreza). */
     suspend fun check(context: Context, lang: String): Info? = withContext(Dispatchers.IO) {
-        runCatching {
+        run {
             val conn = (URL(BASE + "latest.json?t=" + System.currentTimeMillis() / 600_000).openConnection() as HttpURLConnection)
                 .apply { connectTimeout = 8_000; readTimeout = 8_000; useCaches = false }
             val o = try { JSONObject(conn.inputStream.bufferedReader().use { it.readText() }) } finally { conn.disconnect() }
                 .getJSONObject("remote")
             val code = o.getLong("versionCode")
-            if (code <= currentCode(context)) return@runCatching null
+            if (code <= currentCode(context)) return@run null
             val apk = o.getString("apk")
             val notes = o.optJSONObject("notes")?.let { it.optString(lang).ifBlank { it.optString("en") } }.orEmpty()
             Info(code, o.optString("versionName", code.toString()), if (apk.startsWith("http")) apk else BASE + apk, notes)
-        }.getOrNull()
+        }
     }
 
     suspend fun downloadAndInstall(context: Context, info: Info, progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
@@ -128,8 +141,16 @@ fun UpdateBanner(lang: String, modifier: Modifier = Modifier) {
     var progress by remember { mutableStateOf<Int?>(null) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(lang) {
-        info = RemoteUpdater.check(context, lang)?.takeIf { it.code != prefs.getLong("skipped", 0) }
+    val req by RemoteUpdater.requests.collectAsState()
+    LaunchedEffect(lang, req) {
+        val (n, manual) = req
+        if (n == 0) return@LaunchedEffect
+        val found = runCatching { RemoteUpdater.check(context, lang) }
+        // Rucna provera prikazuje i preskocenu verziju i kaze kad nema nove.
+        info = found.getOrNull()?.takeIf { manual || it.code != prefs.getLong("skipped", 0) } ?: info
+        if (manual && found.getOrNull() == null) {
+            android.widget.Toast.makeText(context, if (found.isFailure) s.updateCheckFailed else s.updateNone, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     AnimatedVisibility(
         info != null,

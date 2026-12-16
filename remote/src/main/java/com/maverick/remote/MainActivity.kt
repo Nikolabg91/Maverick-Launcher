@@ -117,6 +117,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Posle otkljucavanja / povratka u aplikaciju odmah ponovo poveži (osim ako je korisnik sam prekinuo).
         if (client.tv.value != null && !client.userOffline) client.connect()
+        // Nova verzija sa GitHub-a (najvise jednom na sat).
+        RemoteUpdater.request(manual = false)
     }
 
     override fun onStop() {

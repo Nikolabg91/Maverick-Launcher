@@ -9,12 +9,12 @@
     }
   },
   "remote": {
-    "versionCode": 6,
-    "versionName": "0.5.0",
-    "apk": "Maverick-Remote-v0.5.0.apk",
+    "versionCode": 7,
+    "versionName": "0.6.0",
+    "apk": "Maverick-Remote-v0.6.0.apk",
     "notes": {
-      "sr": "Novo ime na engleskom: Maverick Remote (na srpskom i dalje Maverick daljinski); ažuriranja stižu sa novog repozitorijuma Maverick System.",
-      "en": "New English name: Maverick Remote (still Maverick daljinski in Serbian); updates now come from the renamed Maverick System repository."
+      "sr": "Navigacija i jačina odmah ispod sekcija, novi red prethodna / play-pauza / sledeća iznad pretrage, dugme za kucanje na TV-u tastaturom telefona; provera ažuriranja i iz ⋮ menija.",
+      "en": "Navigation and volume right under the sections, a new previous / play-pause / next row above search, a button to type on the TV with the phone keyboard; check for updates from the ⋮ menu too."
     }
   }
 }

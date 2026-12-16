@@ -12,6 +12,7 @@ data class RStrings(
     val playlists: String,
     val genres: String,
     val search: String,
+    val typeHint: String,
     val scopeMedia: String,
     val scopeTube: String,
     val scopeMusic: String,
@@ -27,10 +28,13 @@ data class RStrings(
     val updateNow: String = "Update",
     val updateDownloading: String = "Downloading",
     val updateFailed: String = "Download failed, try again.",
+    val updateCheck: String = "Check for updates",
+    val updateNone: String = "You have the latest version",
+    val updateCheckFailed: String = "Couldn't check, no internet?",
 ) {
     companion object {
         val SR = RStrings(
-            tv = "TV", cinema = "BIOSKOP", music = "MUZIKA", search = "PRETRAGA",
+            tv = "TV", cinema = "BIOSKOP", music = "MUZIKA", search = "PRETRAGA", typeHint = "Kucaj na TV-u",
             movies = "FILMOVI", series = "SERIJE", tube = "TUBE", recent = "ISTORIJA", playlists = "PLEJLISTE", genres = "ŽANROVI",
             scopeMedia = "BIOSKOP", scopeTube = "TUBE", scopeMusic = "MUZIKA",
             hintMedia = "Film ili serija", hintTube = "Pretraži YouTube", hintMusic = "Pesma, izvođač ili radio",
@@ -38,9 +42,10 @@ data class RStrings(
             rescan = "Skeniraj kod ponovo", disconnect = "Prekini vezu", rescanNeeded = "Skeniraj kod ponovo",
             updateAvailable = "Nova verzija", updateNow = "Ažuriraj", updateDownloading = "Preuzimam",
             updateFailed = "Preuzimanje nije uspelo, probaj ponovo.",
+            updateCheck = "Proveri ažuriranja", updateNone = "Imaš najnoviju verziju", updateCheckFailed = "Provera nije uspela, ima li interneta?",
         )
         val EN = RStrings(
-            tv = "TV", cinema = "CINEMA", music = "MUSIC", search = "SEARCH",
+            tv = "TV", cinema = "CINEMA", music = "MUSIC", search = "SEARCH", typeHint = "Type on the TV",
             movies = "MOVIES", series = "SERIES", tube = "TUBE", recent = "HISTORY", playlists = "PLAYLISTS", genres = "GENRES",
             scopeMedia = "CINEMA", scopeTube = "TUBE", scopeMusic = "MUSIC",
             hintMedia = "Movie or series", hintTube = "Search YouTube", hintMusic = "Song, artist or radio",

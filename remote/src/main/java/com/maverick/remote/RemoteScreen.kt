@@ -2,6 +2,22 @@ package com.maverick.remote
 
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.KeyboardHide
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -128,6 +144,7 @@ fun RemoteScreen(
 ) {
     val s = RStrings.of(lang)
     var sections by rememberSaveable { mutableStateOf(Sections.MAIN) }
+    var typing by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val scale = minOf(maxWidth.value / DESIGN_W, maxHeight.value / DESIGN_H)
         Box(
@@ -137,10 +154,11 @@ fun RemoteScreen(
         ) {
             Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 20.dp)) {
                 Header(tv, link, s, send, onDisconnect, onRescan)
-                Spacer(Modifier.weight(0.7f))
+                Spacer(Modifier.height(10.dp))
                 SectionBubbles(s, sections, { sections = it }, send)
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.fillMaxWidth().height(348.dp)) {
+                Spacer(Modifier.height(14.dp))
+                // Navigacija i jacina odmah ispod mehurica sekcija.
+                Row(Modifier.fillMaxWidth().height(338.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             // Nazad vraca i red mehurica (Bioskop/Muzika → glavni), kao sto TV ide nivo gore.
@@ -154,6 +172,8 @@ fun RemoteScreen(
                     VolumeSlider(volume, send, Modifier.width(SIDE).fillMaxHeight())
                 }
                 Spacer(Modifier.weight(1f))
+                MediaKeys(send)
+                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     RemoteKey(RoundedCornerShape(50), onDown = {}, onUp = onSearch, modifier = Modifier.weight(1f).height(SIDE)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,9 +183,82 @@ fun RemoteScreen(
                         }
                     }
                     Spacer(Modifier.width(14.dp))
-                    PlayPause(send)
+                    RemoteKey(CircleShape, onDown = {}, onUp = { typing = true }, modifier = Modifier.size(SIDE)) {
+                        Glyph(Icons.Rounded.Keyboard, 26.dp, 0.92f)
+                    }
                 }
             }
+        }
+        if (typing) TypeBar(s, send, { typing = false }, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** Prethodna / Play-Pauza / Sledeca: tri mehura-pilule u jednom redu iznad pretrage. */
+@Composable
+private fun MediaKeys(send: (String) -> Unit) {
+    var playing by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconKey(Icons.Rounded.SkipPrevious, KeyEvent.KEYCODE_MEDIA_PREVIOUS, send, Modifier.weight(1f))
+        RemoteKey(
+            RoundedCornerShape(50), onDown = {},
+            onUp = {
+                playing = !playing
+                send("K ${if (playing) KeyEvent.KEYCODE_MEDIA_PLAY else KeyEvent.KEYCODE_MEDIA_PAUSE}")
+            },
+            modifier = Modifier.weight(1f).height(58.dp), bubble = true,
+        ) {
+            Glyph(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 28.dp, 0.92f)
+        }
+        IconKey(Icons.Rounded.SkipNext, KeyEvent.KEYCODE_MEDIA_NEXT, send, Modifier.weight(1f))
+    }
+}
+
+/**
+ * Kucanje na TV-u: polje iznad tastature telefona. Novi znakovi idu kao `T`, brisanje kao DEL,
+ * Enter na tastaturi = ENTER na TV-u (polje se isprazni). Radi u bilo kom polju koje je fokusirano na TV-u.
+ */
+@Composable
+private fun TypeBar(s: RStrings, send: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val inspection = LocalInspectionMode.current
+    fun close() { keyboard?.hide(); onClose() }
+    BackHandler { close() }
+    LaunchedEffect(Unit) { if (!inspection) { focus.requestFocus(); keyboard?.show() } }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF00E0F11), Color(0xFF0E0F11))))
+            .imePadding()
+            .padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RemoteKey(CircleShape, onDown = {}, onUp = { close() }, modifier = Modifier.size(50.dp)) {
+            Glyph(Icons.Rounded.KeyboardHide, 22.dp, 0.9f)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.weight(1f).height(54.dp).glass(RoundedCornerShape(27.dp)).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (text.isEmpty()) BasicText(s.typeHint, style = TextStyle(White.copy(alpha = 0.34f), 17.sp))
+            BasicTextField(
+                value = text,
+                onValueChange = { new ->
+                    val v = new.replace('\n', ' ')
+                    val common = text.commonPrefixWith(v).length
+                    repeat(text.length - common) { send("K ${KeyEvent.KEYCODE_DEL}") }
+                    if (v.length > common) send("T " + v.substring(common))
+                    text = v
+                },
+                singleLine = true,
+                textStyle = TextStyle(White, 17.sp, FontWeight.Medium),
+                cursorBrush = SolidColor(White),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { send("K ${KeyEvent.KEYCODE_ENTER}"); text = "" }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
         }
     }
 }
@@ -214,6 +307,7 @@ private fun Header(tv: Tv, link: Link, s: RStrings, send: (String) -> Unit, onDi
                         ) {
                             MenuItem(s.rescan) { menu = false; onRescan() }
                             MenuItem(s.disconnect) { menu = false; onDisconnect() }
+                            MenuItem(s.updateCheck) { menu = false; RemoteUpdater.request(manual = true) }
                         }
                     }
                 }
@@ -380,23 +474,6 @@ private fun DPad(send: (String) -> Unit, modifier: Modifier) {
                 }
             },
     )
-}
-
-/** Play/Pause: jedno okruglo dugme; simbol pokazuje sta ce sledeci dodir uraditi. */
-@Composable
-private fun PlayPause(send: (String) -> Unit) {
-    var playing by remember { mutableStateOf(false) }
-    RemoteKey(
-        CircleShape,
-        onDown = {},
-        onUp = {
-            playing = !playing
-            send("K ${if (playing) KeyEvent.KEYCODE_MEDIA_PLAY else KeyEvent.KEYCODE_MEDIA_PAUSE}")
-        },
-        modifier = Modifier.size(SIDE),
-    ) {
-        Glyph(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 28.dp, 0.92f)
-    }
 }
 
 /**
