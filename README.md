@@ -45,8 +45,8 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.4.0.apk`](releases/Maverick-Launcher-v0.4.0.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
-| [`Maverick-Remote-v0.4.0.apk`](releases/Maverick-Remote-v0.4.0.apk) | the phone remote | Android phones, Android 8.0+ |
+| [`Maverick-Launcher-v0.5.0.apk`](releases/Maverick-Launcher-v0.5.0.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
 
@@ -54,7 +54,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.4.0.apk
+adb install -r Maverick-Launcher-v0.5.0.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.

@@ -2,6 +2,34 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## v0.5.0 – 2026-12-16
+
+Clock styles, a cleaner top bar and easier menu navigation with the remote.
+
+### Downloads
+- `Maverick-Launcher-v0.5.0.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- `Maverick-Remote-v0.5.0.apk` – phone remote (Android phone, 8.0+)
+
+Installed v0.4.0 apps offer this version by themselves.
+
+### Launcher
+- **Clock styles** (*Settings → Appearance → Clock*), with a live preview:
+  - *Glass* (frosted glass, as before), *Dot matrix*, *Thin*, *Outline*, *Bold* and *Digital* (seven-segment);
+  - four sizes: Small, Medium, Large, Extra large;
+  - the chosen style is used on every screen.
+- **Hide the QR button**: *Settings → Appearance → Top bar → Phone remote (QR)*.
+- **Left goes back in menus**: when focus can't move further left, the Left key works as Back (not on the home screen or in search, where Left moves the text cursor). Holding the key goes back only one screen.
+- **Focus is remembered when going back**:
+  - Settings returns to the tile you opened (e.g. *Appearance*), and each settings page returns to the category you were in;
+  - the home screen returns to the settings gear or the QR button if you left from there;
+  - Cinema returns to the search button after a search.
+- The dock handle under the home screen now shows **three dots** instead of an arrow.
+- Messages such as *"… is not installed on this device"* now follow the interface language.
+
+### Phone remote "Maverick Remote"
+- The app is now called **Maverick Remote** on English phones (still *Maverick daljinski* on Serbian ones).
+- Checks for updates in the renamed repository (**Maverick System**).
+
 ## v0.4.0 – 2026-12-15
 
 Automatic updates for the launcher and the phone remote, sound settings, and a launcher that keeps its place after a reboot.

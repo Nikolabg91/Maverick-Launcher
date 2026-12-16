@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "versionCode": 5,
-    "versionName": "0.4.0",
-    "apk": "Maverick-Launcher-v0.4.0.apk",
+    "versionCode": 6,
+    "versionName": "0.5.0",
+    "apk": "Maverick-Launcher-v0.5.0.apk",
     "notes": {
-      "sr": "Automatsko ažuriranje, podešavanja zvuka (izlaz i jačina, primena pri svakom pokretanju), QR za telefon se sam otvara, zaštita od drugih launchera.",
-      "en": "Automatic updates, sound settings (output and volume, applied at every start), the phone QR opens by itself, protection from other launchers."
+      "sr": "Šest izgleda sata i četiri veličine, QR dugme se može sakriti, strelica levo na ivici menija vraća nazad i fokus ostaje gde je bio, tri tačkice za traku.",
+      "en": "Six clock styles in four sizes, the QR button can be hidden, Left at the edge of a menu goes back and focus stays where it was, three dots for the dock."
     }
   },
   "remote": {
-    "versionCode": 5,
-    "versionName": "0.4.0",
-    "apk": "Maverick-Remote-v0.4.0.apk",
+    "versionCode": 6,
+    "versionName": "0.5.0",
+    "apk": "Maverick-Remote-v0.5.0.apk",
     "notes": {
-      "sr": "Ažuriranje iz aplikacije; daljinski može biti početni ekran telefona.",
-      "en": "Updates from inside the app; the remote can be the phone's home screen."
+      "sr": "Novo ime na engleskom: Maverick Remote (na srpskom i dalje Maverick daljinski); ažuriranja stižu sa novog repozitorijuma Maverick System.",
+      "en": "New English name: Maverick Remote (still Maverick daljinski in Serbian); updates now come from the renamed Maverick System repository."
     }
   }
 }
