@@ -1,5 +1,7 @@
 # Maverick System
 
+*Created and maintained by [Nikolabg91](https://github.com/Nikolabg91).*
+
 **Maverick System** takes over an Android TV box from two sides:
 
 - **Maverick Launcher**: a new home screen for the TV.
@@ -35,6 +37,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 - [Building from source](#building-from-source)
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
+- [License](#license)
 
 ---
 
@@ -464,3 +467,9 @@ tools/                        screenshot stitching, TV restore script
 | No sound after choosing an output | Choose *Automatic* or another device and use *Test sound*. Choose *System* to give control back to Android. |
 | You want the old home screen back | Settings → General → Launcher → **Restore previous setup**. From a computer: `tools/revert_tv.sh <tv-ip> <backup-file> [--uninstall]` with a backup of the TV's earlier state. |
 | An update doesn't appear | Settings → General → Update → **Check**. The TV needs internet access to raw.githubusercontent.com. |
+
+---
+
+## License
+
+Maverick System (the launcher and Maverick Remote) was created by [Nikolabg91](https://github.com/Nikolabg91) and is released under the [MIT License](LICENSE). You are free to use, modify and share it, as long as the copyright notice naming the original author is kept.
