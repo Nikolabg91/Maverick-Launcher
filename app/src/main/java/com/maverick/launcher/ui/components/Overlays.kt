@@ -314,42 +314,9 @@ fun RemoteQrDialog(onDismiss: () -> Unit) {
     else com.maverick.launcher.remote.RemoteServer.state.collectAsState()
     if (!inspection) LaunchedEffect(Unit) { com.maverick.launcher.remote.RemoteServer.refresh() }
     val payload = if (inspection) "https://github.com/Nikolabg91/Maverick-System" else com.maverick.launcher.remote.RemoteServer.payload(remote)
-    val matrix = remember(payload) {
-        payload?.let {
-            runCatching {
-                com.google.zxing.qrcode.QRCodeWriter().encode(
-                    it, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
-                    mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M),
-                )
-            }.getOrNull()
-        }
-    }
     Panel(onDismiss, first) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.width(680.dp)) {
-            Box(
-                Modifier
-                    .size(250.dp)
-                    .background(Color.White, RoundedCornerShape(22.dp))
-                    .padding(18.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (matrix != null) {
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        val n = matrix.width
-                        val cell = size.minDimension / n
-                        for (y in 0 until n) for (x in 0 until n) if (matrix.get(x, y)) {
-                            drawRoundRect(
-                                Color(0xFF101114),
-                                topLeft = androidx.compose.ui.geometry.Offset(x * cell, y * cell),
-                                size = androidx.compose.ui.geometry.Size(cell + 0.6f, cell + 0.6f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.18f),
-                            )
-                        }
-                    }
-                } else {
-                    Text(s.remoteNoNetwork, color = Color(0xFF101114), fontSize = 14.sp, textAlign = TextAlign.Center)
-                }
-            }
+            QrCode(payload, s.remoteNoNetwork)
             Spacer(Modifier.width(28.dp))
             Column(Modifier.weight(1f)) {
                 Text(s.remoteTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -418,6 +385,67 @@ fun HomeSetupDialog(onSetUp: () -> Unit, onLater: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MenuButton(null, s.setup.promptTurnOn, modifier = Modifier.focusRequester(first), onClick = onSetUp)
                 MenuButton(null, s.setup.promptLater, onClick = onLater)
+            }
+        }
+    }
+}
+
+/** Beli kvadrat sa QR kodom (ili [fallback] tekst kad nema sadrzaja). */
+@Composable
+fun QrCode(payload: String?, fallback: String) {
+    val matrix = remember(payload) {
+        payload?.let {
+            runCatching {
+                com.google.zxing.qrcode.QRCodeWriter().encode(
+                    it, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+                    mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M),
+                )
+            }.getOrNull()
+        }
+    }
+    Box(
+        Modifier
+            .size(250.dp)
+            .background(Color.White, RoundedCornerShape(22.dp))
+            .padding(18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (matrix != null) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val n = matrix.width
+                val cell = size.minDimension / n
+                for (y in 0 until n) for (x in 0 until n) if (matrix.get(x, y)) {
+                    drawRoundRect(
+                        Color(0xFF101114),
+                        topLeft = androidx.compose.ui.geometry.Offset(x * cell, y * cell),
+                        size = androidx.compose.ui.geometry.Size(cell + 0.6f, cell + 0.6f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.18f),
+                    )
+                }
+            }
+        } else {
+            Text(fallback, color = Color(0xFF101114), fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Dijagnostika: QR sa adresom loga (telefon na istoj mrezi ga otvara u pregledacu). */
+@Composable
+fun LogViewerDialog(url: String, onDismiss: () -> Unit) {
+    val s = LocalStrings.current
+    val first = remember { FocusRequester() }
+    Panel(onDismiss, first) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.width(680.dp)) {
+            QrCode(url, s.dbg.noNetwork)
+            Spacer(Modifier.width(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(s.dbg.viewerTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text(s.dbg.viewerSteps, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 21.sp)
+                Spacer(Modifier.height(10.dp))
+                Text(url, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp)
+                Spacer(Modifier.height(18.dp))
+                MenuButton(null, s.close, modifier = Modifier.focusRequester(first), onClick = onDismiss)
             }
         }
     }

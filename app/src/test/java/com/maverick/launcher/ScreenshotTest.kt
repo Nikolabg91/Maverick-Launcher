@@ -262,6 +262,21 @@ class ScreenshotTest {
     fun homeSetupDialog() = shot(base.copy(system = SystemState(loaded = true, isDefaultLauncher = false, accessibilityEnabled = false)))
 
     @Test
+    fun settingsDebug() = shot(
+        base.copy(screen = Screen.SET_GENERAL, debugLog = com.maverick.launcher.data.DebugLog.State(enabled = true, bytes = 48_300)),
+        section = "debug",
+    )
+
+    @Test
+    fun logViewer() = paparazzi.snapshot {
+        androidx.compose.runtime.CompositionLocalProvider(com.maverick.launcher.ui.i18n.LocalStrings provides com.maverick.launcher.ui.i18n.Strings.EN) {
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0C0D0F))) {
+                com.maverick.launcher.ui.components.LogViewerDialog("http://10.0.0.20:41234/ab12cd34", onDismiss = {})
+            }
+        }
+    }
+
+    @Test
     fun updateDialog() = shot(base.copy(update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)))
 
     /**

@@ -37,6 +37,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 - [Building from source](#building-from-source)
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
+  - [Diagnostics: debug log](#diagnostics-debug-log)
 - [License](#license)
 
 ---
@@ -45,7 +46,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.5.2.apk`](releases/Maverick-Launcher-v0.5.2.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Launcher-v0.5.3.apk`](releases/Maverick-Launcher-v0.5.3.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
 | [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
@@ -54,7 +55,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.5.2.apk
+adb install -r Maverick-Launcher-v0.5.3.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.
@@ -405,6 +406,8 @@ Both apps are signed with the same key across versions, so updates install over 
 | Choosing the TV app | Pairing the phone remote |
 | ![Clock](screenshots/33_settings_clock.png) | ![Home setup](screenshots/34_home_setup_prompt.png) |
 | Appearance → Clock | First start: offer to become the home screen |
+| ![Diagnostics](screenshots/35_settings_diagnostics.png) | |
+| General → Diagnostics (debug log) | |
 
 **Maverick Remote**
 
@@ -476,6 +479,23 @@ tools/                        screenshot stitching, TV restore script
 | No sound after choosing an output | Choose *Automatic* or another device and use *Test sound*. Choose *System* to give control back to Android. |
 | You want the old home screen back | Settings → General → Launcher → **Restore previous setup**. From a computer: `tools/revert_tv.sh <tv-ip> <backup-file> [--uninstall]` with a backup of the TV's earlier state. |
 | An update doesn't appear | Settings → General → Update → **Check**. The TV needs internet access to raw.githubusercontent.com. |
+| Anything else | Turn on the [debug log](#diagnostics-debug-log), repeat the problem and send the log with your report. |
+
+### Diagnostics: debug log
+
+Settings → General → **Diagnostics → Debug logging**. Off by default. While it is on, Maverick writes a log on the TV:
+
+- a header with the device state: Maverick version, model, Android version, the current home screen, whether Maverick is the default, the Home button service, other launchers and accessibility services, whether network ADB is open, retail mode and debugging policy;
+- every launcher setup step and its result, each ADB command with its answer or error, the Home button service taking over, other launchers' services being switched off, update checks and failed installs, sound output changes, phone remote connections, apps that fail to open, and the messages shown on screen;
+- warnings and errors from Maverick's own Android system log, and the full error of a crash.
+
+The log stays on the TV, in `Android/data/com.maverick.launcher/files/logs/` (two files of up to ~1.5 MB; the oldest part is dropped), and it keeps logging after a restart until you turn it off. Maverick writes no passwords, Wi-Fi names or IP addresses into it, but it does list the installed launchers and the device model, so read it before posting it publicly.
+
+To get the log off the TV:
+- **Show on phone**: the TV shows a QR code; scan it with a phone on the same Wi-Fi and the log opens in the browser, ready to copy or share. The link works only while that window is open.
+- **Save to Download**: a copy `maverick-log-<date>.txt` in the TV's Download folder (Android 10+).
+- From a computer: `adb pull /sdcard/Android/data/com.maverick.launcher/files/logs/`.
+- **Delete** clears it.
 
 ---
 

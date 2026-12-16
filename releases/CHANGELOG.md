@@ -33,6 +33,23 @@ Installed remotes offer this version by themselves.
 - **Type on the TV**: the keyboard button (where play/pause used to be) opens the phone keyboard; letters appear in whatever field is focused on the TV, deleting deletes there too, Enter sends Enter.
 - **Updates**: the remote also checks for a new version when you come back to it (at most once an hour, handy when it is the phone's home screen), and *⋮ → Check for updates* checks right away.
 
+## v0.5.3 – 2026-12-17
+
+A debug log to track down problems on any TV.
+
+### Downloads
+- `Maverick-Launcher-v0.5.3.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- The phone remote is unchanged: `Maverick-Remote-v0.5.0.apk`
+
+Installed launchers offer this version by themselves.
+
+### Launcher
+- **Diagnostics** (*Settings → General → Diagnostics → Debug logging*, off by default). While it is on, Maverick keeps a log on the TV, also across restarts:
+  - a header with the device state (Maverick version, model, Android version, current home screen, Home button service, other launchers and accessibility services, network ADB, retail mode);
+  - launcher setup steps and results, ADB commands with their answers, the Home button service taking over, other launchers' services being switched off, update checks and failed installs, sound output changes, phone remote connections, apps that fail to open, on-screen messages;
+  - warnings and errors from Maverick's own system log, and the full error of a crash.
+- The log (up to ~3 MB, oldest part dropped) can be opened on a phone on the same Wi-Fi by scanning a QR code, saved to the Download folder, pulled with ADB, or deleted. Maverick writes no passwords, Wi-Fi names or IP addresses into it.
+
 ## v0.5.2 – 2026-12-16
 
 Maverick takes over the Home button on any TV, the way other custom launchers do.

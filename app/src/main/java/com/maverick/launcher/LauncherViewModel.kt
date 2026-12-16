@@ -396,8 +396,11 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Nikad beskonacno "radi se" (npr. TV ceka potvrdu debuga koju niko ne vidi): posle 90 s greska.
             _systemAction.value = runCatching { kotlinx.coroutines.withTimeout(90_000) { action() } }.fold(
-                onSuccess = { SystemActionState(message = it) },
-                onFailure = { SystemActionState(message = it.message ?: it.javaClass.simpleName, error = true) },
+                onSuccess = { com.maverick.launcher.data.DebugLog.log("setup", "result: $it"); SystemActionState(message = it) },
+                onFailure = {
+                    com.maverick.launcher.data.DebugLog.log("setup", "failed: ${it.message}", it)
+                    SystemActionState(message = it.message ?: it.javaClass.simpleName, error = true)
+                },
             )
             refreshSystem()
             delay(1500)
@@ -440,6 +443,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
      * Bez ADB-a: sistemski zahtev za ulogu ([askRole], mora "for result"), inace podesavanja pristupacnosti.
      */
     fun makeDefault(okText: String, msg: SetupStrings, askRole: () -> Boolean) = runSystem {
+        com.maverick.launcher.data.DebugLog.log("setup", "make default: current home=${LauncherSystem.defaultHome(app)}")
         snapshotPreviousHome()
         if (LauncherSystem.isDefault(app)) return@runSystem okText
         if (adbWorks()) {
@@ -450,9 +454,11 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
                 delay(400)
             }
             if (LauncherSystem.isDefault(app)) return@runSystem okText
+            com.maverick.launcher.data.DebugLog.log("setup", "role + set-home-activity refused, home=${LauncherSystem.defaultHome(app)}; enabling Home button service")
             enableHomeService()
             return@runSystem msg.homeByService
         }
+        com.maverick.launcher.data.DebugLog.log("setup", "no ADB: asking the system for the HOME role")
         if (askRole()) return@runSystem msg.homeAsk
         homeRoleRefused(msg)
     }
@@ -472,6 +478,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Odgovor na sistemski zahtev za ulogu HOME (MainActivity, onActivityResult). */
     fun onHomeRoleResult(okText: String, msg: SetupStrings) = runSystem {
         delay(300)
+        com.maverick.launcher.data.DebugLog.log("setup", "HOME role answer: default=${LauncherSystem.isDefault(app)}, home=${LauncherSystem.defaultHome(app)}")
         if (LauncherSystem.isDefault(app)) okText else homeRoleRefused(msg)
     }
 
@@ -817,7 +824,10 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
             runCatching {
                 val file = com.maverick.launcher.data.Updater.download(app, info) { p -> _update.value = _update.value.copy(progress = p) }
                 com.maverick.launcher.data.Updater.install(app, file)
-            }.onFailure { e -> _update.value = _update.value.copy(progress = null, error = e.message ?: e.javaClass.simpleName) }
+            }.onFailure { e ->
+                com.maverick.launcher.data.DebugLog.log("update", "install failed", e)
+                _update.value = _update.value.copy(progress = null, error = e.message ?: e.javaClass.simpleName)
+            }
             // Sistemski instaler (bez ADB-a) pita korisnika; ako odbije, dugme ostaje.
             delay(4000)
             _update.value = _update.value.copy(progress = null)
@@ -859,6 +869,22 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun testSound() = com.maverick.launcher.data.AudioControl.testTone()
+
+    /** Log na telefonu: mali HTTP server + QR (dijalog u LauncherApp prati DebugLog.viewer). */
+    fun showLogOnPhone(msg: com.maverick.launcher.ui.i18n.DebugStrings) = viewModelScope.launch(Dispatchers.IO) {
+        com.maverick.launcher.remote.RemoteServer.refresh()
+        val host = com.maverick.launcher.remote.RemoteServer.state.value.host
+        if (com.maverick.launcher.data.DebugLog.startViewer(host) == null) _systemAction.value = SystemActionState(message = msg.noNetwork, error = true)
+    }
+
+    fun saveLog(msg: com.maverick.launcher.ui.i18n.DebugStrings) = runSystem {
+        kotlinx.coroutines.withContext(Dispatchers.IO) { com.maverick.launcher.data.DebugLog.saveToDownloads() }?.let { "${msg.saved} $it" } ?: throw IllegalStateException(msg.saveFailed)
+    }
+
+    fun clearLog(msg: com.maverick.launcher.ui.i18n.DebugStrings) = runSystem {
+        kotlinx.coroutines.withContext(Dispatchers.IO) { com.maverick.launcher.data.DebugLog.clear() }
+        msg.cleared
+    }
 
     private companion object {
         const val WRITE_SECURE = "android.permission.WRITE_SECURE_SETTINGS"

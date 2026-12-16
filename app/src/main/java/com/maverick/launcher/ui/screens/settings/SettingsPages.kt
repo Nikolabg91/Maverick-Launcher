@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CallToAction
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DynamicFeed
@@ -201,6 +202,18 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
         },
         SettingsSection("optimize", s.optimize, if (set.autoOptimize) s.on else s.off, Icons.Filled.Speed) {
             item { SwitchRow(s.autoOptimize, s.autoOptimizeDesc, set.autoOptimize, focusEnabled) { v -> actions.updateSettings { it.copy(autoOptimize = v) } } }
+        },
+        SettingsSection("debug", s.dbg.secDebug, if (state.debugLog.enabled) s.on else s.off, Icons.Filled.BugReport) {
+            val log = state.debugLog
+            item { SwitchRow(s.dbg.logging, s.dbg.loggingDesc, log.enabled, focusEnabled) { v -> actions.setDebugLog(v) } }
+            item {
+                val size = if (log.bytes <= 0) s.dbg.empty else "%.1f KB".format(java.util.Locale.US, log.bytes / 1024.0)
+                ActionRow("${s.dbg.logFile} · $size", s.dbg.logFileDesc) {
+                    Choice(s.dbg.showOnPhone, false, focusEnabled) { actions.showLogOnPhone() }
+                    Choice(s.dbg.save, false, focusEnabled) { actions.saveLog() }
+                    Choice(s.dbg.clear, false, focusEnabled) { actions.clearLog() }
+                }
+            }
         },
     )
     LaunchedEffect(Unit) { actions.refreshAudio() }

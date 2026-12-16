@@ -44,6 +44,7 @@ class LocalAdb private constructor(context: Context) {
         // Mrezni debug iskljucen: odmah greska, bez cekanja na timeout veze.
         if (dadb == null && !portOpen()) {
             available = false
+            DebugLog.log("adb", "port 5555 closed (network debugging off): ${command.take(100)}")
             throw AdbOffException()
         }
         lock.withLock {
@@ -57,7 +58,11 @@ class LocalAdb private constructor(context: Context) {
                     connection().shell(command)
                 }
                 available = true
-                if (r.exitCode != 0) throw IllegalStateException(r.allOutput.trim().ifBlank { "exit ${r.exitCode}" })
+                if (r.exitCode != 0) {
+                    DebugLog.log("adb", "exit ${r.exitCode}: ${command.take(140)} -> ${r.allOutput.trim().take(300)}")
+                    throw IllegalStateException(r.allOutput.trim().ifBlank { "exit ${r.exitCode}" })
+                }
+                if (!command.startsWith("content query")) DebugLog.log("adb", "ok: ${command.take(140)}")
                 r.output
             } catch (e: IllegalStateException) {
                 throw e
@@ -65,6 +70,7 @@ class LocalAdb private constructor(context: Context) {
             } catch (e: Exception) {
                 close()
                 available = false
+                DebugLog.log("adb", "connection failed: ${command.take(100)}", e)
                 throw IllegalStateException("ADB: ${e.message ?: e.javaClass.simpleName}", e)
             }
         }

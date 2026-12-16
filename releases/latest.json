@@ -1,11 +1,11 @@
 {
   "launcher": {
-    "versionCode": 8,
-    "versionName": "0.5.2",
-    "apk": "Maverick-Launcher-v0.5.2.apk",
+    "versionCode": 9,
+    "versionName": "0.5.3",
+    "apk": "Maverick-Launcher-v0.5.3.apk",
     "notes": {
-      "sr": "Servis za Home dugme sada preskače svaki drugi launcher (i launchere proizvođača TV-a i retail režima), kao Projectivy; na prvom pokretanju Maverick nudi da postane početni ekran.",
-      "en": "The Home button service now skips any other launcher (including TV makers' and retail-mode launchers), like Projectivy; on first start Maverick offers to become the home screen."
+      "sr": "Nova opcija Podešavanja → Opšte → Dijagnostika: log za praćenje problema (podešavanje launchera, ADB, Home servis, ažuriranja, greške i padovi). Log se otvara na telefonu preko QR koda ili čuva u Download.",
+      "en": "New Settings → General → Diagnostics: a debug log to track down problems (launcher setup, ADB, Home button service, updates, errors and crashes). Open it on a phone via a QR code or save it to Download."
     }
   },
   "remote": {

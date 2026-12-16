@@ -10,6 +10,8 @@ import coil.memory.MemoryCache
 class MaverickApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        // Dijagnostika: log u fajl ako je ukljucena (Podesavanja -> Opste), hvatanje padova.
+        com.maverick.launcher.data.DebugLog.init(this)
         // Server za daljinski na telefonu (aplikacija "Maverick daljinski", ista Wi-Fi mreza).
         com.maverick.launcher.remote.RemoteServer.start(this)
         // Drugi launcheri (tvOS) ne smeju da preuzmu Home dok je Maverick podrazumevani.

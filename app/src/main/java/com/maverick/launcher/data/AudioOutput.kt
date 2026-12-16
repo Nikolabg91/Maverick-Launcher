@@ -87,6 +87,7 @@ object AudioControl {
             add("setprop hal.audio.out ${target.pcm}")
             if (state.active?.pcm != target.pcm) add("killall audioserver || pkill audioserver")
         }.joinToString("; ") { "($it) >/dev/null 2>&1" }
+        DebugLog.log("audio", "output ${target.key} (${target.name}), choice=$choice, mixer=$mixer")
         LocalAdb.get(context).shell(cmd)
         return target
     }

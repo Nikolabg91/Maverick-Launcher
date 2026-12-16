@@ -38,6 +38,7 @@ NAMES = {
     "settingsAppearance": "22_settings_appearance",
     "settingsClock": "33_settings_clock",
     "homeSetupDialog": "34_home_setup_prompt",
+    "settingsDebug": "35_settings_diagnostics",
     "settingsApps": "23_settings_apps",
     "settingsAppsLock": "24_settings_app_lock",
     "settingsProfile": "25_settings_profiles",

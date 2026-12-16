@@ -55,6 +55,7 @@ object Updater {
         val json = try { conn.inputStream.bufferedReader().use { it.readText() } } finally { conn.disconnect() }
         val o = JSONObject(json).getJSONObject(key)
         val code = o.getLong("versionCode")
+        DebugLog.log("update", "$key: latest $code, installed $currentCode")
         if (code <= currentCode) return@withContext null
         val apk = o.getString("apk")
         val notes = o.optJSONObject("notes")?.let { it.optString(lang).ifBlank { it.optString("en") } }.orEmpty()

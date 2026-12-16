@@ -74,6 +74,7 @@ data class Strings(
     val snd: SoundStrings = SoundStrings.EN,
     /** Azuriranje (posebna klasa: konstruktor Strings je blizu granice od 255 parametara u DEX-u). */
     val upd: UpdateStrings = UpdateStrings.EN,
+    val dbg: DebugStrings = DebugStrings.EN,
     /** Sat i QR u gornjoj traci (posebna klasa, isti razlog kao [upd]). */
     val clk: ClockStrings = ClockStrings.EN,
     /** Poruke podesavanja launchera kad ADB nije dostupan / TV ne dozvoljava (posebna klasa, isti razlog kao [upd]). */
@@ -207,6 +208,7 @@ data class Strings(
             secDockApps = "Aplikacije u traci", secEditProfile = "Uredi profil", reorderHint = "OK – premesti", dockLook = "Izgled trake",
             reorder = "Premesti", dockOrder = "Redosled u traci", dockOrderDesc = "OK uzme aplikaciju, ▲ ▼ je pomeraju (gore = levo u traci), OK je spusti. Isto radi i dugi OK u traci → Premesti.",
             upd = UpdateStrings.SR,
+            dbg = DebugStrings.SR,
             snd = SoundStrings.SR,
             clk = ClockStrings.SR,
             setup = SetupStrings.SR,
@@ -348,6 +350,38 @@ data class UpdateStrings(
             updateCheck = "Proveri", updateUpToDate = "Ovo je najnovija verzija.", updateChecking = "Proveravam…", updateDownloading = "Preuzimam",
             updateDesc = "Maverick sam proverava nove verzije na GitHub stranici projekta; ažuriranje se instalira bez dodatnih koraka i launcher se ponovo pokrene.",
             updateRemoteHint = "Daljinski na telefonu sam nudi svoje ažuriranje kad se pokrene.",
+        )
+    }
+}
+
+/** Dijagnostika / logovi (Opste). */
+data class DebugStrings(
+    val secDebug: String, val logging: String, val loggingDesc: String, val logFile: String, val logFileDesc: String,
+    val showOnPhone: String, val save: String, val clear: String, val saved: String, val saveFailed: String, val cleared: String,
+    val noNetwork: String, val viewerTitle: String, val viewerSteps: String, val empty: String,
+) {
+    companion object {
+        val EN = DebugStrings(
+            secDebug = "Diagnostics", logging = "Debug logging",
+            loggingDesc = "Records what Maverick does so problems can be tracked down: launcher setup steps, ADB commands and their answers, the Home button service, updates, sound, phone remote connections, apps that fail to open, errors and crashes, plus Maverick's own system log. Leave it on while you reproduce the problem. The log stays on this TV (up to ~3 MB) and contains no passwords; it does list installed launchers and the device model.",
+            logFile = "Log", logFileDesc = "Open it on a phone on the same Wi-Fi (scan the QR, the log opens in the browser), save a copy to Download, or delete it.",
+            showOnPhone = "Show on phone", save = "Save to Download", clear = "Delete",
+            saved = "Saved to Download:", saveFailed = "Couldn't save the log (Android 10 or newer is needed).", cleared = "Log deleted.",
+            noNetwork = "The TV has no network address, so the phone can't open the log.",
+            viewerTitle = "Maverick log",
+            viewerSteps = "Scan the code with the phone's camera (same Wi-Fi as the TV). The log opens in the browser, where you can copy or share it. The link works only while this window is open.",
+            empty = "empty",
+        )
+        val SR = DebugStrings(
+            secDebug = "Dijagnostika", logging = "Logovanje (debug)",
+            loggingDesc = "Beleži šta Maverick radi, da bi se problemi lakše pronašli: korake podešavanja launchera, ADB komande i odgovore, servis za Home dugme, ažuriranja, zvuk, povezivanje daljinskog, aplikacije koje ne mogu da se otvore, greške i padove, plus sistemski log samog Mavericka. Ostavi uključeno dok ponoviš problem. Log ostaje na ovom TV-u (do ~3 MB) i nema lozinke; sadrži spisak launchera i model uređaja.",
+            logFile = "Log", logFileDesc = "Otvori ga na telefonu na istoj Wi-Fi mreži (skeniraj QR, log se otvara u pregledaču), sačuvaj kopiju u Download ili ga obriši.",
+            showOnPhone = "Prikaži na telefonu", save = "Sačuvaj u Download", clear = "Obriši",
+            saved = "Sačuvano u Download:", saveFailed = "Log nije sačuvan (potreban je Android 10 ili noviji).", cleared = "Log je obrisan.",
+            noNetwork = "TV nema mrežnu adresu, pa telefon ne može da otvori log.",
+            viewerTitle = "Maverick log",
+            viewerSteps = "Skeniraj kod kamerom telefona (ista Wi-Fi mreža kao TV). Log se otvara u pregledaču, odakle može da se kopira ili podeli. Link radi samo dok je ovaj prozor otvoren.",
+            empty = "prazan",
         )
     }
 }

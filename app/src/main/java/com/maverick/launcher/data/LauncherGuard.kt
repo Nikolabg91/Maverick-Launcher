@@ -52,6 +52,7 @@ object LauncherGuard {
             val services = current.split(':').filter { it.isNotBlank() }
             val foreign = services.filter { it.substringBefore('/') in homes }
             if (foreign.isEmpty()) return
+            DebugLog.log("guard", "other launcher services back on: ${foreign.joinToString()}; turning them off")
             val adb = LocalAdb.get(app)
             val kept = (services - foreign.toSet()).joinToString(":")
             adb.shell("settings put secure enabled_accessibility_services '$kept'")

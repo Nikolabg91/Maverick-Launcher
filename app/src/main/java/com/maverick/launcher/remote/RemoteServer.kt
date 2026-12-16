@@ -163,11 +163,13 @@ object RemoteServer {
             socket.soTimeout = 8_000
             val hello = reader.readLine()?.split(' ') ?: return
             if (hello.size < 2 || hello[0] != "HELLO" || hello[1] != token) {
+                com.maverick.launcher.data.DebugLog.log("remote", "phone refused (wrong token)")
                 out.write("DENIED\n"); out.flush(); return
             }
             socket.soTimeout = 0
             val name = hello.getOrNull(2)?.let { URLDecoder.decode(it, "UTF-8") } ?: "Telefon"
             client = Client(socket, name, out).also { clients += it }
+            com.maverick.launcher.data.DebugLog.log("remote", "phone connected: $name")
             publishClients()
             if (_state.value.wifiName == null) runCatching { kotlinx.coroutines.runBlocking { refreshWifi() } }
             val (vol, max) = volume()
@@ -179,7 +181,7 @@ object RemoteServer {
             }
         } catch (_: Exception) {
         } finally {
-            client?.let { clients -= it }
+            client?.let { clients -= it; com.maverick.launcher.data.DebugLog.log("remote", "phone disconnected: ${it.name}") }
             publishClients()
             runCatching { socket.close() }
         }

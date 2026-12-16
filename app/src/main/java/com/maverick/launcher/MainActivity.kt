@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
             val systemAction by vm.systemAction.collectAsStateWithLifecycle()
             val audio by vm.audio.collectAsStateWithLifecycle()
             val update by vm.update.collectAsStateWithLifecycle()
+            val debugLog by com.maverick.launcher.data.DebugLog.state.collectAsStateWithLifecycle()
             val strings = Strings.of(settings.language)
 
             val actions = remember(strings) {
@@ -193,6 +194,10 @@ class MainActivity : ComponentActivity() {
                     setAudioMixer = { vm.setAudioMixer(it, strings.done) },
                     changeVolume = vm::changeVolume,
                     testSound = vm::testSound,
+                    setDebugLog = com.maverick.launcher.data.DebugLog::setEnabled,
+                    showLogOnPhone = { vm.showLogOnPhone(strings.dbg) },
+                    saveLog = { vm.saveLog(strings.dbg) },
+                    clearLog = { vm.clearLog(strings.dbg) },
                     openTv = { vm.openTv(::launch) },
                     openMusic = { vm.openMusic(::launch) },
                     pickApp = vm::pickApp,
@@ -241,6 +246,7 @@ class MainActivity : ComponentActivity() {
                             systemAction = systemAction,
                             audio = audio,
                             update = update,
+                            debugLog = debugLog,
                         ),
                         actions = actions,
                     )
@@ -258,7 +264,9 @@ class MainActivity : ComponentActivity() {
             // na pocetni ekran. Traka se otvara samo kad je launcher vec bio vidljiv i u fokusu.
             val broughtToFront = intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0
             val sinceResume = android.os.SystemClock.uptimeMillis() - resumedAt
-            viewModel.onHomePressed(alreadyOnHome = !stopped && hasWindowFocus() && !broughtToFront && sinceResume > 700)
+            val already = !stopped && hasWindowFocus() && !broughtToFront && sinceResume > 700
+            com.maverick.launcher.data.DebugLog.log("home", "Home intent (launcher already on screen: $already)")
+            viewModel.onHomePressed(alreadyOnHome = already)
         }
     }
 
@@ -523,14 +531,19 @@ class MainActivity : ComponentActivity() {
         startActivity(com.maverick.launcher.data.FlutterCompat.apply(this, intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: ActivityNotFoundException) {
+        com.maverick.launcher.data.DebugLog.log("launch", "no activity for $intent")
         false
     } catch (e: SecurityException) {
+        com.maverick.launcher.data.DebugLog.log("launch", "not allowed: $intent", e)
         false
     }
 
     private val serbian get() = viewModel.settings.value.language == com.maverick.launcher.data.Language.SR
     private fun notInstalled(app: String) = if (serbian) "$app nije instaliran na ovom uređaju" else "$app is not installed on this device"
-    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    private fun toast(text: String) {
+        com.maverick.launcher.data.DebugLog.log("toast", text)
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
 }
 
 /** Id YouTube videa iz deep linka (watch?v=, youtu.be/, video_id=...). */

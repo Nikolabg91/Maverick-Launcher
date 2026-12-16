@@ -84,6 +84,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     var dockFocusKey by remember { mutableStateOf<String?>(null) }
     var reorderKey by remember { mutableStateOf<String?>(null) }
     var remoteQr by remember { mutableStateOf(state.showRemoteQr) }
+    val logUrl by com.maverick.launcher.data.DebugLog.viewer.collectAsState()
     // Prvo pokretanje bez podesenog pocetnog ekrana: ponuda (pre automatskog QR-a).
     val homeSetup = state.screen == Screen.HOME && state.system.loaded && !state.system.isDefaultLauncher &&
         !state.system.accessibilityEnabled && !state.device.setupPromptShown
@@ -108,7 +109,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     }
     if (!state.dockVisible && reorderKey != null) reorderKey = null
     if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) androidx.activity.compose.BackHandler(enabled = reorderKey != null) { dockFocusKey = reorderKey; reorderKey = null }
-    val overlayOpen = remoteQr || homeSetup || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
+    val overlayOpen = remoteQr || homeSetup || logUrl != null || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
     // Dok je dock otvoren na zahtev (ili je otvoren prozor), sadrzaj iza ne sme da dobije fokus.
     val contentFocus = !(mode == DockMode.ON_DEMAND && state.dockVisible && !inSettings) && !overlayOpen
 
@@ -259,7 +260,8 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                 onDismiss = actions.closeMusicSources,
             )
         }
-        if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
+        if (logUrl != null) com.maverick.launcher.ui.components.LogViewerDialog(logUrl!!, onDismiss = com.maverick.launcher.data.DebugLog::stopViewer)
+        else if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
         else if (homeSetup && menuApp == null && state.pinRequest == null) com.maverick.launcher.ui.components.HomeSetupDialog(
             onSetUp = {
                 actions.dismissHomeSetup()

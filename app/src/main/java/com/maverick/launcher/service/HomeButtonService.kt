@@ -32,7 +32,10 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_HOME || !settings.overrideHome) return false
-        if (event.action == KeyEvent.ACTION_UP) openLauncher()
+        if (event.action == KeyEvent.ACTION_UP) {
+            com.maverick.launcher.data.DebugLog.log("homesvc", "Home key caught -> Maverick")
+            openLauncher()
+        }
         return true
     }
 
@@ -40,7 +43,10 @@ class HomeButtonService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !settings.skipStockLauncher) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || System.currentTimeMillis() < allowOthersUntil) return
-        if (pkg in otherHomes()) openLauncher()
+        if (pkg in otherHomes()) {
+            com.maverick.launcher.data.DebugLog.log("homesvc", "other launcher on screen ($pkg) -> Maverick")
+            openLauncher()
+        }
     }
 
     private var homes: Set<String> = emptySet()
