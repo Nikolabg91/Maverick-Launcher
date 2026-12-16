@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
                     checkUpdate = { vm.checkUpdate(manual = true) },
                     installUpdate = vm::installUpdate,
                     skipUpdate = vm::skipUpdate,
+                    dismissHomeSetup = vm::dismissHomeSetup,
                     setAudioOutput = { vm.setAudioOutput(it, strings.done) },
                     setAudioMixer = { vm.setAudioMixer(it, strings.done) },
                     changeVolume = vm::changeVolume,
@@ -499,6 +500,7 @@ class MainActivity : ComponentActivity() {
 
     /** Posle vracanja: otvori prethodni launcher; ako se ne zna (ili nema ADB-a) -> sistemski izbor launchera. */
     private fun openPreviousHome(pkg: String?) = runOnUiThread {
+        com.maverick.launcher.service.HomeButtonService.allowOthersUntil = System.currentTimeMillis() + 30_000L
         val target = pkg?.let { p ->
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(p)
                 .takeIf { packageManager.resolveActivity(it, 0) != null }
@@ -508,6 +510,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openHomeApp(home: HomeApp) {
+        // Rucno izabran drugi launcher: Home servis ga ne preskace narednih 30 s.
+        com.maverick.launcher.service.HomeButtonService.allowOthersUntil = System.currentTimeMillis() + 30_000L
         start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(home.component))
     }
 

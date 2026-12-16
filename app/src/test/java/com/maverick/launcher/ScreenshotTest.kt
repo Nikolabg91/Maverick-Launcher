@@ -257,6 +257,10 @@ class ScreenshotTest {
         }
     }
 
+    /** First start on a TV where Maverick isn't the home screen yet. */
+    @Test
+    fun homeSetupDialog() = shot(base.copy(system = SystemState(loaded = true, isDefaultLauncher = false, accessibilityEnabled = false)))
+
     @Test
     fun updateDialog() = shot(base.copy(update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)))
 

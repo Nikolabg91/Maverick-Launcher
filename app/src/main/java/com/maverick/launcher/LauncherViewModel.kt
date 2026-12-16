@@ -466,6 +466,9 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         throw IllegalStateException(msg.homeServiceManual)
     }
 
+    /** Ponuda za pocetni ekran se prikazuje samo jednom. */
+    fun dismissHomeSetup() = settingsRepository.updateDevice { it.copy(setupPromptShown = true) }
+
     /** Odgovor na sistemski zahtev za ulogu HOME (MainActivity, onActivityResult). */
     fun onHomeRoleResult(okText: String, msg: SetupStrings) = runSystem {
         delay(300)

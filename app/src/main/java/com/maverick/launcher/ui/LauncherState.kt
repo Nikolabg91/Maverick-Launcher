@@ -119,6 +119,8 @@ class LauncherActions(
     val checkUpdate: () -> Unit = {},
     val installUpdate: () -> Unit = {},
     val skipUpdate: () -> Unit = {},
+    /** Ponuda za pocetni ekran (prvo pokretanje): ne prikazuj vise. */
+    val dismissHomeSetup: () -> Unit = {},
     val setAudioOutput: (String?) -> Unit = {},
     val setAudioMixer: (Boolean) -> Unit = {},
     val changeVolume: (Int) -> Unit = {},

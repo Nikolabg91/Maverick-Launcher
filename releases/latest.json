@@ -1,11 +1,11 @@
 {
   "launcher": {
-    "versionCode": 7,
-    "versionName": "0.5.1",
-    "apk": "Maverick-Launcher-v0.5.1.apk",
+    "versionCode": 8,
+    "versionName": "0.5.2",
+    "apk": "Maverick-Launcher-v0.5.2.apk",
     "notes": {
-      "sr": "Ispravke: postavljanje Mavericka za podrazumevani launcher radi i na TV-ima bez root-a / ADB-a (inače preuzima Home dugme), dugmad za fabrički launcher i druge launchere uvek nešto urade, upozorenje za prodajni (retail) režim, traka samo na početnom ekranu, uklonjeno prelivanje između mehurića.",
-      "en": "Bug fixes: making Maverick the default launcher works on TVs without root / ADB (otherwise it takes over the Home button), the stock-launcher and other-launcher buttons always do something, a warning for retail mode, the dock only on the home screen, no more liquid flow between bubbles."
+      "sr": "Servis za Home dugme sada preskače svaki drugi launcher (i launchere proizvođača TV-a i retail režima), kao Projectivy; na prvom pokretanju Maverick nudi da postane početni ekran.",
+      "en": "The Home button service now skips any other launcher (including TV makers' and retail-mode launchers), like Projectivy; on first start Maverick offers to become the home screen."
     }
   },
   "remote": {

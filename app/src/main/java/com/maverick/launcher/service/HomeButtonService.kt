@@ -9,11 +9,24 @@ import com.maverick.launcher.data.LauncherSystem
 import com.maverick.launcher.data.SettingsRepository
 
 /**
- * Servis pristupacnosti koji Home dugme vodi na Maverick (i preskace sistemski launcher)
+ * Servis pristupacnosti koji Home dugme vodi na Maverick (i preskace svaki drugi launcher)
  * na uredjajima gde se podrazumevani launcher ne moze promeniti (npr. Google TV).
  * Radi samo ako ga korisnik ukljuci u Podesavanja -> Opste.
  */
 class HomeButtonService : AccessibilityService() {
+    companion object {
+        /** Do ovog trenutka se drugi launcheri ne preskacu (korisnik je sam izabrao drugi launcher u Maverick-u). */
+        @Volatile var allowOthersUntil = 0L
+
+        /** Carobnjaci za podesavanje uredjaja imaju HOME ekran, ali se nikad ne preskacu. */
+        private val SETUP_APPS = setOf(
+            "com.google.android.tungsten.setupwraith",
+            "com.google.android.setupwizard",
+            "com.android.provision",
+            "com.android.managedprovisioning",
+        )
+    }
+
 
     private val settings get() = SettingsRepository.get(this).settings.value
 
@@ -25,7 +38,25 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !settings.skipStockLauncher) return
-        if (event.packageName?.toString() in LauncherSystem.STOCK_LAUNCHERS) openLauncher()
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName || System.currentTimeMillis() < allowOthersUntil) return
+        if (pkg in otherHomes()) openLauncher()
+    }
+
+    private var homes: Set<String> = emptySet()
+    private var homesAt = 0L
+
+    /**
+     * Svaki drugi launcher na uredjaju (svaka aplikacija sa HOME ekranom), ne samo poznati fabricki:
+     * TV-i proizvodjaca (TCL, Xiaomi, Philips...) i retail rezim imaju svoje. Carobnjaci za podesavanje se ne diraju.
+     */
+    private fun otherHomes(): Set<String> {
+        val now = System.currentTimeMillis()
+        if (now - homesAt > 60_000L) {
+            homes = (LauncherSystem.launchers(this).map { it.packageName } + LauncherSystem.STOCK_LAUNCHERS).toSet() - SETUP_APPS - packageName
+            homesAt = now
+        }
+        return homes
     }
 
     override fun onInterrupt() = Unit

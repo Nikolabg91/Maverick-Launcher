@@ -2,6 +2,22 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## v0.5.2 – 2026-12-16
+
+Maverick takes over the Home button on any TV, the way other custom launchers do.
+
+### Downloads
+- `Maverick-Launcher-v0.5.2.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- The phone remote is unchanged: `Maverick-Remote-v0.5.0.apk`
+
+Installed launchers offer this version by themselves.
+
+### Launcher
+- **The Home button service works with any launcher**: *Skip system launcher* used to know only five stock launchers (Google TV, Android TV, Amazon…). Now it recognizes every other home screen on the TV, including TV makers' own launchers (TCL, Xiaomi, Philips…) and retail-mode launchers, the same way Projectivy and similar launchers take over Google TV.
+  - setup wizards are never skipped;
+  - a launcher you open yourself from *Settings → General → Launcher → Switch launcher* (or by *Restore previous setup*) is left alone for 30 s.
+- **First-start offer**: when Maverick isn't the home screen yet and the Home button service is off, Maverick asks once *Make Maverick your home screen?*. *Yes, set it up* runs the default-launcher step (Home role, or the Home button service if the TV doesn't allow it) and opens *Settings → General → Launcher* with the result. It shows before the phone-remote QR.
+
 ## v0.5.1 – 2026-12-16
 
 Bug fixes for TVs without root, the dock and the home screen.

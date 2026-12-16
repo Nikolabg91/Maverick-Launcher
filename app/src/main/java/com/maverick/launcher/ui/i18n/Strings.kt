@@ -455,6 +455,10 @@ data class SetupStrings(
     val demoMode: String,
     val debugBlocked: String,
     val waitAdb: String,
+    val promptTitle: String,
+    val promptText: String,
+    val promptTurnOn: String,
+    val promptLater: String,
 ) {
     companion object {
         val EN = SetupStrings(
@@ -469,6 +473,10 @@ data class SetupStrings(
             demoMode = "This TV is in retail (store demo) mode. That mode can block debugging and the choice of home screen. Turn retail mode off in the TV's settings, or reset the TV, for full control; until then the Home button service still works.",
             debugBlocked = "Debugging is blocked on this TV by a device policy, so steps that need ADB can't work here. The Home button service still works.",
             waitAdb = "Working… If the TV asks “Allow debugging?”, choose Always allow.",
+            promptTitle = "Make Maverick your home screen?",
+            promptText = "Right now the Home button on the remote opens the TV's own home screen. Maverick can take over: it becomes the default home screen, or, if this TV doesn't allow that, it catches the Home button with its “Maverick Home button” service (it only listens for the Home key and doesn't read the screen). You can change this any time in Settings → General.",
+            promptTurnOn = "Yes, set it up",
+            promptLater = "Not now",
         )
         val SR = SetupStrings(
             adbOff = "Mrežno otklanjanje grešaka (network debugging) je isključeno na ovom TV-u, pa Maverick ne može sam da uradi ovaj korak.",
@@ -482,6 +490,10 @@ data class SetupStrings(
             demoMode = "Ovaj TV je u prodajnom (demo / retail) režimu. Taj režim može da blokira otklanjanje grešaka i izbor početnog ekrana. Za punu kontrolu isključi retail režim u podešavanjima TV-a ili resetuj TV; do tada radi servis za Home dugme.",
             debugBlocked = "Otklanjanje grešaka je na ovom TV-u zabranjeno politikom uređaja, pa koraci kojima treba ADB ovde ne mogu da rade. Servis za Home dugme i dalje radi.",
             waitAdb = "Radi se… Ako TV pita „Dozvoliti otklanjanje grešaka?“, izaberi Uvek dozvoli.",
+            promptTitle = "Da Maverick bude početni ekran?",
+            promptText = "Sada Home dugme na daljinskom otvara početni ekran samog TV-a. Maverick može da ga zameni: postaje podrazumevani početni ekran, a ako ovaj TV to ne dozvoljava, preuzima Home dugme preko servisa „Maverick Home dugme“ (sluša samo Home taster i ne čita ekran). Uvek možeš da promeniš u Podešavanja → Opšte.",
+            promptTurnOn = "Da, podesi",
+            promptLater = "Ne sada",
         )
     }
 }

@@ -84,6 +84,10 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     var dockFocusKey by remember { mutableStateOf<String?>(null) }
     var reorderKey by remember { mutableStateOf<String?>(null) }
     var remoteQr by remember { mutableStateOf(state.showRemoteQr) }
+    // Prvo pokretanje bez podesenog pocetnog ekrana: ponuda (pre automatskog QR-a).
+    val homeSetup = state.screen == Screen.HOME && state.system.loaded && !state.system.isDefaultLauncher &&
+        !state.system.accessibilityEnabled && !state.device.setupPromptShown
+    val homeSetupNow by androidx.compose.runtime.rememberUpdatedState(homeSetup)
     // No phone remote connected a while after start (boot) -> show the QR once; it closes itself when a phone connects.
     if (!androidx.compose.ui.platform.LocalInspectionMode.current) {
         val phones by com.maverick.launcher.remote.RemoteServer.state.collectAsState()
@@ -91,6 +95,8 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
         LaunchedEffect(Unit) {
             if (com.maverick.launcher.remote.RemoteServer.autoQrDone) return@LaunchedEffect
             kotlinx.coroutines.delay(10_000)
+            // ponuda za pocetni ekran ima prednost: QR tek kad se ona zatvori (najduze ~3 min)
+            repeat(180) { if (homeSetupNow) kotlinx.coroutines.delay(1_000) }
             if (com.maverick.launcher.remote.RemoteServer.autoQrDone) return@LaunchedEffect
             com.maverick.launcher.remote.RemoteServer.autoQrDone = true
             if (com.maverick.launcher.remote.RemoteServer.state.value.phones.isEmpty() && !remoteQr) { autoQr = true; remoteQr = true }
@@ -102,7 +108,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     }
     if (!state.dockVisible && reorderKey != null) reorderKey = null
     if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) androidx.activity.compose.BackHandler(enabled = reorderKey != null) { dockFocusKey = reorderKey; reorderKey = null }
-    val overlayOpen = remoteQr || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
+    val overlayOpen = remoteQr || homeSetup || menuApp != null || state.iconPicker != null || state.appPicker != null || state.musicSourcePicker != null || state.pinRequest != null
     // Dok je dock otvoren na zahtev (ili je otvoren prozor), sadrzaj iza ne sme da dobije fokus.
     val contentFocus = !(mode == DockMode.ON_DEMAND && state.dockVisible && !inSettings) && !overlayOpen
 
@@ -254,6 +260,16 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
             )
         }
         if (remoteQr) com.maverick.launcher.ui.components.RemoteQrDialog(onDismiss = { remoteQr = false })
+        else if (homeSetup && menuApp == null && state.pinRequest == null) com.maverick.launcher.ui.components.HomeSetupDialog(
+            onSetUp = {
+                actions.dismissHomeSetup()
+                com.maverick.launcher.ui.screens.FocusMemory[Screen.SET_GENERAL.name] = "launcher"
+                // Rezultat (ili uputstvo) se vidi u Podesavanja -> Opste -> Launcher.
+                actions.openScreen(Screen.SET_GENERAL)
+                actions.chooseDefaultLauncher()
+            },
+            onLater = actions.dismissHomeSetup,
+        )
         else state.update.available?.let { info ->
             if (state.screen == Screen.HOME && info.versionCode != state.device.skippedUpdate && menuApp == null && state.pinRequest == null) {
                 com.maverick.launcher.ui.components.UpdateDialog(info, state.update.progress, state.update.error, actions.installUpdate, actions.skipUpdate)

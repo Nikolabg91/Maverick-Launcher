@@ -45,7 +45,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.5.1.apk`](releases/Maverick-Launcher-v0.5.1.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Launcher-v0.5.2.apk`](releases/Maverick-Launcher-v0.5.2.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
 | [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
@@ -54,7 +54,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.5.1.apk
+adb install -r Maverick-Launcher-v0.5.2.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.
@@ -65,7 +65,9 @@ The phone's interface follows the TV's language, so it switches between Serbian 
 
 ## Making Maverick the default home screen
 
-Nothing is changed on the TV automatically. Every step is a separate button in **Settings → General → Launcher**, so you decide what happens and can undo it.
+On the first start, if Maverick isn't the home screen yet, it asks once: *Make Maverick your home screen?* → **Yes, set it up** runs step 2 below and opens this page with the result.
+
+Nothing is changed on the TV without your OK. Every step is a separate button in **Settings → General → Launcher**, so you decide what happens and can undo it.
 
 1. **ADB access → Check.**
    - Maverick connects to the TV's own ADB service (see [ADB debugging](#adb-debugging-what-it-is-used-for)).
@@ -84,7 +86,8 @@ Nothing is changed on the TV automatically. Every step is a separate button in *
    - While Maverick is the default, it keeps watching this setting and switches such services off again if they come back. For a few minutes after boot it also brings itself back to the front if another launcher grabbed the screen.
 5. **Home button** (optional), in **Settings → General → Home button**:
    - Maverick's own accessibility service, *Maverick Home button*, can catch the Home key and open Maverick. This helps on devices where the system launcher can't be replaced.
-   - **Skip system launcher** switches straight to Maverick if the stock home screen shows up anyway.
+   - **Skip system launcher** switches straight to Maverick if another home screen shows up anyway: the stock one, a TV maker's own launcher (TCL, Xiaomi, Philips…) or a retail-mode launcher. Setup wizards are never skipped, and a launcher you open yourself from *Switch launcher* is left alone.
+   - This is the same way other custom launchers (for example Projectivy) take over Google TV, where no app may replace the home screen.
    - The service only listens for the Home key and window changes; it does not read screen content.
 6. **Restore previous setup** undoes everything:
    - re-enables what Maverick disabled and gives the revoked permission back;
@@ -400,8 +403,8 @@ Both apps are signed with the same key across versions, so updates install over 
 | Profiles | PIN pad |
 | ![TV app](screenshots/27_tv_app_picker.png) | ![Phone remote QR](screenshots/28_remote_qr.png) |
 | Choosing the TV app | Pairing the phone remote |
-| ![Clock](screenshots/33_settings_clock.png) | |
-| Appearance → Clock | |
+| ![Clock](screenshots/33_settings_clock.png) | ![Home setup](screenshots/34_home_setup_prompt.png) |
+| Appearance → Clock | First start: offer to become the home screen |
 
 **Maverick Remote**
 

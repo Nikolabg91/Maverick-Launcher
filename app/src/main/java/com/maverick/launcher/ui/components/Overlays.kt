@@ -400,3 +400,25 @@ fun UpdateDialog(
         }
     }
 }
+
+/**
+ * Prvo pokretanje, Maverick nije pocetni ekran i Home servis nije ukljucen: ponudi podesavanje
+ * (kao drugi launcheri: uloga HOME ili preuzimanje Home dugmeta). Prikazuje se samo jednom.
+ */
+@Composable
+fun HomeSetupDialog(onSetUp: () -> Unit, onLater: () -> Unit) {
+    val s = LocalStrings.current
+    val first = remember { FocusRequester() }
+    Panel(onLater, first) {
+        Column(Modifier.width(600.dp)) {
+            Text(s.setup.promptTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Text(s.setup.promptText, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 21.sp)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuButton(null, s.setup.promptTurnOn, modifier = Modifier.focusRequester(first), onClick = onSetUp)
+                MenuButton(null, s.setup.promptLater, onClick = onLater)
+            }
+        }
+    }
+}

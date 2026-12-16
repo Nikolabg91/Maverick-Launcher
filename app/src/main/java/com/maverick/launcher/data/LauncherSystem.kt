@@ -28,6 +28,8 @@ data class SystemState(
     val demoMode: Boolean = false,
     /** Politika uredjaja zabranjuje debug (ADB nije moguc). */
     val debugBlocked: Boolean = false,
+    /** Stanje je stvarno procitano (ne podrazumevane vrednosti pre prve provere). */
+    val loaded: Boolean = false,
 )
 
 /** Stanje launchera u sistemu (podrazumevani, accessibility servis, drugi i sistemski launcheri). */
@@ -53,6 +55,7 @@ object LauncherSystem {
         otherLauncherServices = otherLauncherServices(context).map { label(context, it) },
         demoMode = isDemoMode(context),
         debugBlocked = isDebugBlocked(context),
+        loaded = true,
     )
 
     /** Prodajni / demo rezim (Settings.Global device_demo_mode, demo korisnik ili retail aplikacija kao vlasnik uredjaja). */
