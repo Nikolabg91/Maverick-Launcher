@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreHoriz
 import com.maverick.launcher.ui.theme.Accents
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -328,11 +329,12 @@ fun DockHandle(onOpen: () -> Unit, focusEnabled: Boolean, modifier: Modifier = M
         onFocused = onOpen,
         modifier = modifier.size(36.dp),
     ) {
+        // tri tackice (kao "vise"), umesto strelice
         Icon(
-            imageVector = Icons.Filled.KeyboardArrowUp,
+            imageVector = Icons.Filled.MoreHoriz,
             contentDescription = com.maverick.launcher.ui.i18n.LocalStrings.current.openDock,
             tint = Color.White.copy(alpha = 0.8f),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

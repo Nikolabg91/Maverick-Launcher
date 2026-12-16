@@ -37,6 +37,7 @@ NAMES = {
     "settingsUpdate": "20_settings_update",
     "updateDialog": "21_update_dialog",
     "settingsAppearance": "22_settings_appearance",
+    "settingsClock": "33_settings_clock",
     "settingsApps": "23_settings_apps",
     "settingsAppsLock": "24_settings_app_lock",
     "settingsProfile": "25_settings_profiles",

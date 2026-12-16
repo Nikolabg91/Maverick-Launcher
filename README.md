@@ -140,7 +140,9 @@ When something needs ADB and it isn't allowed, the screen says so.
 - Top bar:
   - left: weather and date;
   - right: Wi-Fi, Bluetooth, profile, the **QR button** for the phone remote, the settings gear and a frosted-glass clock.
+- In menus, pressing **Left** where focus can't go further left goes **back**, and going back keeps focus on the item you came from.
 - Focus is shown with a brighter white rim and a soft grey glow, never coloured highlights. Bubbles only wobble when focus rests on them; passing over them doesn't start a wobble.
+- **Clock**: six styles (Glass, Dot matrix, Thin, Outline, Bold, Digital) in four sizes, in Settings → Appearance → Clock. Every item of the top bar can be hidden, including the phone-remote QR button.
 - Background: dark gradient presets (Graphite, Midnight, Plum, Forest, Ember, Ocean) with soft glows.
 
 ### Cinema
@@ -168,7 +170,7 @@ Searches the Stremio catalog (Cinemeta), app channels, Netflix and YouTube (Smar
 - Music and Cinema feeds are kept strictly apart, and the first time you open Music you choose which apps feed it.
 
 ### Dock
-Available on every screen (MENU key, Home while on the home screen, or D-pad down onto the handle) and closed with Back.
+Available on every screen (MENU key, Home while on the home screen, or D-pad down onto the ••• handle) and closed with Back.
 - Long-press OK on an app for:
   - app info;
   - choose icon (icon packs supported: ADW / Nova `appfilter`);
@@ -397,6 +399,8 @@ Both apps are signed with the same key across versions, so updates install over 
 | Profiles | PIN pad |
 | ![TV app](screenshots/27_tv_app_picker.png) | ![Phone remote QR](screenshots/28_remote_qr.png) |
 | Choosing the TV app | Pairing the phone remote |
+| ![Clock](screenshots/33_settings_clock.png) | |
+| Appearance → Clock | |
 
 **Maverick Remote**
 

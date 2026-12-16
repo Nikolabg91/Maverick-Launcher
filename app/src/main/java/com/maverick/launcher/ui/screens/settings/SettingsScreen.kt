@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,8 +48,10 @@ import com.maverick.launcher.ui.theme.Accents
 @Composable
 fun SettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: Boolean) {
     val s = LocalStrings.current
-    val first = remember { FocusRequester() }
-    RestoreFocus(first, focusEnabled)
+    // Fokus se vraca na mehur iz kog se izaslo (FocusMemory), ne na prvi.
+    val reqs = remember { HashMap<String, FocusRequester>() }
+    fun req(key: String) = reqs.getOrPut(key) { FocusRequester() }
+    RestoreFocus(req(com.maverick.launcher.ui.screens.FocusMemory[Screen.SETTINGS.name] ?: Screen.SET_GENERAL.name), focusEnabled)
     val generalSub = s.setGeneralDesc
 
     Column(Modifier.fillMaxSize()) {
@@ -62,23 +65,23 @@ fun SettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnable
         Box(Modifier.fillMaxSize().padding(bottom = 78.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Tile(Screen.SET_GENERAL, Icons.Filled.Tune, s.general, generalSub, 300.dp, 180.dp, 41, focusEnabled, actions, Modifier.focusRequester(first))
-                    Tile(Screen.SET_APPEARANCE, Icons.Filled.Palette, s.appearance, s.setAppearanceDesc, 250.dp, 170.dp, 47, focusEnabled, actions)
-                    Tile(Screen.SET_APPS, Icons.Filled.Apps, s.appSources, s.setAppsDesc, 260.dp, 175.dp, 59, focusEnabled, actions)
+                    Tile(Screen.SET_GENERAL, req(Screen.SET_GENERAL.name), Icons.Filled.Tune, s.general, generalSub, 300.dp, 180.dp, 41, focusEnabled, actions)
+                    Tile(Screen.SET_APPEARANCE, req(Screen.SET_APPEARANCE.name), Icons.Filled.Palette, s.appearance, s.setAppearanceDesc, 250.dp, 170.dp, 47, focusEnabled, actions)
+                    Tile(Screen.SET_APPS, req(Screen.SET_APPS.name), Icons.Filled.Apps, s.appSources, s.setAppsDesc, 260.dp, 175.dp, 59, focusEnabled, actions)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Tile(
-                        Screen.SET_PROFILE, Icons.Filled.Person, s.profile,
+                        Screen.SET_PROFILE, req(Screen.SET_PROFILE.name), Icons.Filled.Person, s.profile,
                         state.activeProfile?.name ?: s.setProfileDesc, 340.dp, 112.dp, 61, focusEnabled, actions, horizontal = true,
                     )
-                    Tile(Screen.SET_LANGUAGE, Icons.Filled.Translate, s.language, state.settings.language.label, 220.dp, 112.dp, 67, focusEnabled, actions, horizontal = true)
+                    Tile(Screen.SET_LANGUAGE, req(Screen.SET_LANGUAGE.name), Icons.Filled.Translate, s.language, state.settings.language.label, 220.dp, 112.dp, 67, focusEnabled, actions, horizontal = true)
                     // Android podesavanja: otvara sistemska podesavanja.
                     GlassBubble(
                         onClick = actions.openSystemSettings,
+                        modifier = Modifier.focusRequester(req("android")).remember("android").size(250.dp, 112.dp),
                         tint = Accents.Music,
                         seed = 71,
                         focusEnabled = focusEnabled,
-                        modifier = Modifier.size(250.dp, 112.dp),
                     ) { TileLabel(Icons.Filled.Android, s.setAndroid, s.setAndroidDesc, horizontal = true) }
                 }
             }
@@ -86,9 +89,13 @@ fun SettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnable
     }
 }
 
+/** Zapamti koji mehur podesavanja je imao fokus. */
+private fun Modifier.remember(key: String) = onFocusChanged { if (it.isFocused) com.maverick.launcher.ui.screens.FocusMemory[Screen.SETTINGS.name] = key }
+
 @Composable
 private fun Tile(
     screen: Screen,
+    req: FocusRequester,
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -105,7 +112,7 @@ private fun Tile(
         tint = Accents.Settings,
         seed = seed,
         focusEnabled = focusEnabled,
-        modifier = Modifier.sharedSection(screen.sharedKey).size(width, height).then(modifier),
+        modifier = Modifier.sharedSection(screen.sharedKey).size(width, height).focusRequester(req).remember(screen.name).then(modifier),
     ) { TileLabel(icon, title, subtitle, horizontal) }
 }
 

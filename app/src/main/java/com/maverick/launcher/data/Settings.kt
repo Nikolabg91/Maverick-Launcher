@@ -73,7 +73,17 @@ data class StatusBarSettings(
     val date: Boolean = true,
     val weather: Boolean = true,
     val location: Boolean = true,
+    /** QR dugme za daljinski na telefonu (pocetni ekran). */
+    val qr: Boolean = true,
+    val clockStyle: ClockStyle = ClockStyle.GLASS,
+    val clockSize: ClockSize = ClockSize.MEDIUM,
 )
+
+/** Izgled sata (Izgled -> Sat). */
+enum class ClockStyle { GLASS, DOTS, THIN, OUTLINE, BOLD, SEGMENT }
+
+/** Velicina sata: mnozilac osnovne velicine. */
+enum class ClockSize(val scale: Float) { SMALL(0.8f), MEDIUM(1f), LARGE(1.25f), XLARGE(1.5f) }
 
 /** Podesavanja jednog profila (svaki profil ima svoja). */
 data class LauncherSettings(
@@ -228,6 +238,9 @@ class SettingsRepository private constructor(context: Context) {
                 date = st.optBoolean("date", true),
                 weather = st.optBoolean("weather", true),
                 location = st.optBoolean("location", true),
+                qr = st.optBoolean("qr", true),
+                clockStyle = enumOr(st.optString("clockStyle"), ClockStyle.GLASS),
+                clockSize = enumOr(st.optString("clockSize"), ClockSize.MEDIUM),
             ),
             iconPack = o.optString("iconPack").ifBlank { null },
             tvApp = o.optString("tvApp").ifBlank { null },
@@ -259,6 +272,7 @@ class SettingsRepository private constructor(context: Context) {
         put("status", JSONObject().apply {
             put("network", s.status.network); put("bluetooth", s.status.bluetooth); put("battery", s.status.battery)
             put("clock", s.status.clock); put("date", s.status.date); put("weather", s.status.weather); put("location", s.status.location)
+            put("qr", s.status.qr); put("clockStyle", s.status.clockStyle.name); put("clockSize", s.status.clockSize.name)
         })
         put("iconPack", s.iconPack ?: "")
         put("customIcons", JSONObject(s.customIcons))

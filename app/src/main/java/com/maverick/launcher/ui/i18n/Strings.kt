@@ -74,6 +74,8 @@ data class Strings(
     val snd: SoundStrings = SoundStrings.EN,
     /** Azuriranje (posebna klasa: konstruktor Strings je blizu granice od 255 parametara u DEX-u). */
     val upd: UpdateStrings = UpdateStrings.EN,
+    /** Sat i QR u gornjoj traci (posebna klasa, isti razlog kao [upd]). */
+    val clk: ClockStrings = ClockStrings.EN,
 ) {
     fun title(screen: Screen): String = when (screen) {
         Screen.HOME -> home
@@ -204,6 +206,7 @@ data class Strings(
             reorder = "Premesti", dockOrder = "Redosled u traci", dockOrderDesc = "OK uzme aplikaciju, ▲ ▼ je pomeraju (gore = levo u traci), OK je spusti. Isto radi i dugi OK u traci → Premesti.",
             upd = UpdateStrings.SR,
             snd = SoundStrings.SR,
+            clk = ClockStrings.SR,
             autoOptimize = "Automatska optimizacija",
             autoOptimizeDesc = "Kad memorija postane tesna, a ti si na početnom ekranu, oslobađa se memorija pozadinskih procesa (najviše jednom u 30 min). Aplikacije se ne gase nasilno; muzika i aktivni servisi ostaju.",
             youtubeApp = "Aplikacija za YouTube", youtubeAppDesc = "Kartica Tube u Bioskopu, pretraga i video snimci otvaraju se u ovoj aplikaciji.",
@@ -395,6 +398,43 @@ data class SoundStrings(
             testSound = "Probni zvuk",
             testSoundDesc = "Pušta kratak ton na izabranom izlazu.",
             play = "Pusti",
+        )
+    }
+}
+
+/** Sat (stil, velicina) i QR dugme u gornjoj traci. */
+data class ClockStrings(
+    val statusQr: String,
+    val secClock: String,
+    val clockStyle: String,
+    val clockStyleDesc: String,
+    val clockSize: String,
+    /** Redom kao [com.maverick.launcher.data.ClockStyle]. */
+    val styles: List<String>,
+    /** Redom kao [com.maverick.launcher.data.ClockSize]. */
+    val sizes: List<String>,
+    val clockHidden: String,
+) {
+    companion object {
+        val EN = ClockStrings(
+            statusQr = "Phone remote (QR)",
+            secClock = "Clock",
+            clockStyle = "Clock style",
+            clockStyleDesc = "How the time looks on every screen.",
+            clockSize = "Clock size",
+            styles = listOf("Glass", "Dot matrix", "Thin", "Outline", "Bold", "Digital"),
+            sizes = listOf("Small", "Medium", "Large", "Extra large"),
+            clockHidden = "The clock is turned off in Top bar.",
+        )
+        val SR = ClockStrings(
+            statusQr = "Daljinski na telefonu (QR)",
+            secClock = "Sat",
+            clockStyle = "Izgled sata",
+            clockStyleDesc = "Kako izgleda vreme na svim ekranima.",
+            clockSize = "Veličina sata",
+            styles = listOf("Staklo", "Tačkice", "Tanak", "Obris", "Debeo", "Digitalni"),
+            sizes = listOf("Mali", "Srednji", "Veliki", "Najveći"),
+            clockHidden = "Sat je isključen u Gornjoj traci.",
         )
     }
 }

@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -308,8 +312,36 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
                 s.statusDate to (st.date to { x: StatusBarSettings -> x.copy(date = !x.date) }),
                 s.statusWeather to (st.weather to { x: StatusBarSettings -> x.copy(weather = !x.weather) }),
                 s.statusLocation to (st.location to { x: StatusBarSettings -> x.copy(location = !x.location) }),
+                s.clk.statusQr to (st.qr to { x: StatusBarSettings -> x.copy(qr = !x.qr) }),
             ).forEach { (label, pair) ->
                 item(key = "status-$label") { SwitchRow(label, null, pair.first, focusEnabled) { status(pair.second) } }
+            }
+        },
+        SettingsSection(
+            "clock", s.clk.secClock,
+            "${s.clk.styles.getOrElse(st.clockStyle.ordinal) { "" }} · ${s.clk.sizes.getOrElse(st.clockSize.ordinal) { "" }}",
+            Icons.Filled.Schedule,
+        ) {
+            item(key = "clock-preview") {
+                // Pregled: kako sat izgleda u izabranom stilu i velicini.
+                Box(
+                    Modifier.fillMaxWidth().height(120.dp)
+                        .background(Color.White.copy(alpha = 0.04f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    com.maverick.launcher.ui.components.ClockFace("12:45", st.clockStyle, 44.sp * st.clockSize.scale)
+                }
+            }
+            if (!st.clock) item { Hint(s.clk.clockHidden) }
+            item(key = "clock-style") {
+                DropdownRow(s.clk.clockStyle, s.clk.clockStyleDesc, s.clk.styles, st.clockStyle.ordinal, focusEnabled) { i ->
+                    status { it.copy(clockStyle = com.maverick.launcher.data.ClockStyle.entries[i]) }
+                }
+            }
+            item(key = "clock-size") {
+                DropdownRow(s.clk.clockSize, null, s.clk.sizes, st.clockSize.ordinal, focusEnabled) { i ->
+                    status { it.copy(clockSize = com.maverick.launcher.data.ClockSize.entries[i]) }
+                }
             }
         },
         SettingsSection("dock", s.dockLook, modes.first { it.first == dock.mode }.second, Icons.Filled.CallToAction) {

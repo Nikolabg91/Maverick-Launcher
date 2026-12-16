@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryStd
 import com.maverick.launcher.data.BatteryStatus
 import com.maverick.launcher.data.StatusBarSettings
+import com.maverick.launcher.data.ClockStyle
 
 
 /** Trenutno vreme, osvezava se na pocetku svakog minuta. */
@@ -80,9 +81,86 @@ val LocalStatusBar = staticCompositionLocalOf { StatusBarSettings() }
 
 @Composable
 fun LiveClock(size: androidx.compose.ui.unit.TextUnit = 44.sp) {
-    if (!LocalStatusBar.current.clock) return
+    val bar = LocalStatusBar.current
+    if (!bar.clock) return
     val now = rememberNow()
-    GlassClockText(remember(now) { SimpleDateFormat("HH:mm", Locale.US).format(now) }, size)
+    ClockFace(remember(now) { SimpleDateFormat("HH:mm", Locale.US).format(now) }, bar.clockStyle, size * bar.clockSize.scale)
+}
+
+/** Sat u izabranom stilu (Podesavanja -> Izgled -> Sat). */
+@Composable
+fun ClockFace(text: String, style: ClockStyle, size: androidx.compose.ui.unit.TextUnit = 44.sp) {
+    when (style) {
+        ClockStyle.GLASS -> GlassClockText(text, size)
+        ClockStyle.OUTLINE -> GlassClockText(text, size, outline = true)
+        // tackice 5x7: visina ~ visina cifara ostalih stilova
+        ClockStyle.DOTS -> DotMatrixText(text, dot = (size.value * 0.092f).dp, color = Color.White.copy(alpha = 0.9f))
+        ClockStyle.THIN -> Text(
+            text,
+            color = Color.White.copy(alpha = 0.92f),
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Thin, fontSize = size * 1.12f,
+                letterSpacing = 0.sp, fontFeatureSettings = "tnum",
+            ),
+        )
+        ClockStyle.BOLD -> Text(
+            text,
+            color = Color.White.copy(alpha = 0.95f),
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black, fontSize = size,
+                letterSpacing = 0.5.sp, fontFeatureSettings = "tnum",
+            ),
+        )
+        ClockStyle.SEGMENT -> SegmentClockText(text, size)
+    }
+}
+
+/** Segmenti a..g za cifre 0-9 (a gore, pa u smeru kazaljke, g sredina). */
+private val SEGMENTS = arrayOf("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg")
+
+/** Digitalni sat od 7 segmenata; ugaseni segmenti se jedva naziru (kao LCD). */
+@Composable
+private fun SegmentClockText(text: String, size: androidx.compose.ui.unit.TextUnit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val h = with(density) { size.toPx() } * 0.88f
+    val w = h * 0.52f
+    val t = h * 0.12f
+    val gap = h * 0.16f
+    val colon = h * 0.22f
+    val total = text.sumOf { if (it == ':') colon.toDouble() else (w + gap).toDouble() }.toFloat() - gap
+    val pad = with(density) { 3.dp.toPx() }
+    androidx.compose.foundation.Canvas(Modifier.size(with(density) { (total + 2 * pad).toDp() }, with(density) { (h + 2 * pad).toDp() })) {
+        val on = Color.White.copy(alpha = 0.92f)
+        val off = Color.White.copy(alpha = 0.06f)
+        val r = androidx.compose.ui.geometry.CornerRadius(t / 2f)
+        var x = pad
+        for (ch in text) {
+            if (ch == ':') {
+                val cx = x + colon / 2f - gap / 2f
+                drawCircle(on, t * 0.55f, androidx.compose.ui.geometry.Offset(cx, pad + h * 0.32f))
+                drawCircle(on, t * 0.55f, androidx.compose.ui.geometry.Offset(cx, pad + h * 0.68f))
+                x += colon
+                continue
+            }
+            val lit = SEGMENTS.getOrNull(ch - '0') ?: ""
+            val half = h / 2f
+            val inset = t * 0.65f
+            fun seg(id: Char, left: Float, top: Float, sw: Float, sh: Float) = drawRoundRect(
+                if (id in lit) on else off,
+                topLeft = androidx.compose.ui.geometry.Offset(x + left, pad + top),
+                size = androidx.compose.ui.geometry.Size(sw, sh),
+                cornerRadius = r,
+            )
+            seg('a', inset, 0f, w - 2 * inset, t)
+            seg('g', inset, half - t / 2f, w - 2 * inset, t)
+            seg('d', inset, h - t, w - 2 * inset, t)
+            seg('f', 0f, inset, t, half - inset - t * 0.15f)
+            seg('b', w - t, inset, t, half - inset - t * 0.15f)
+            seg('e', 0f, half + t * 0.15f, t, half - inset - t * 0.15f)
+            seg('c', w - t, half + t * 0.15f, t, half - inset - t * 0.15f)
+            x += w + gap
+        }
+    }
 }
 
 /**
@@ -90,7 +168,7 @@ fun LiveClock(size: androidx.compose.ui.unit.TextUnit = 44.sp) {
  * mek beli sjaj i tanka svetla ivica. Sistemski font, bez dodatnih fajlova.
  */
 @Composable
-fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp) {
+fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp, outline: Boolean = false) {
     val base = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
@@ -117,14 +195,19 @@ fun GlassClockText(text: String, size: androidx.compose.ui.unit.TextUnit = 44.sp
         val merged = android.graphics.Path(raw).apply { op(raw, android.graphics.Path.Op.UNION) }
         Triple(merged.asComposePath(), paint.measureText(text), fm.descent - fm.ascent)
     }
-    val (outline, tw, th) = glyphs
+    val (outline_, tw, th) = glyphs
     val w = with(density) { (tw + 2 * pad).toDp() }
     val h = with(density) { (th + 2 * pad).toDp() }
     androidx.compose.foundation.Canvas(Modifier.size(w, h)) {
         translate(pad, pad) {
+            // samo obris cifara (stil "Obris")
+            if (outline) {
+                drawPath(outline_, Color.White.copy(alpha = 0.85f), style = Stroke(width = px * 0.035f))
+                return@translate
+            }
             // matirano staklo: mlecno belo, svetlije gore
             drawPath(
-                outline,
+                outline_,
                 Brush.verticalGradient(
                     0f to Color.White.copy(alpha = 0.62f),
                     0.5f to Color.White.copy(alpha = 0.46f),

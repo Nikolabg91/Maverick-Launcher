@@ -59,6 +59,8 @@ Custom Android TV launcher (home screen app). Kotlin + Jetpack Compose for TV (`
 - Screenshot tests can freeze animations with `LocalAnimPreview` (liquid tear / swirl). TV/music app changeable in Settings → Aplikacije.
 - No dock (nor handle) on settings screens and Bioskop/search (`Screen.noDock`).
 - Settings sub-pages = `SettingsSplitPage` (SettingsSplit.kt): categories left, OK/Right moves focus to the options on the right (SwitchRow, CheckRow, DropdownRow, ReorderRow up/down, ActionRow); Back returns left.
+- Clock styles (`StatusBarSettings.clockStyle`/`clockSize`, Izgled → Sat): Glass (default) / Dot matrix / Thin / Outline / Bold / Digital (7-segment) via `ClockFace` in TopBar.kt; no brand names. Top bar QR can be hidden (`status.qr`). Texts in `ClockStrings` = `s.clk`.
+- Menus: Left with nowhere further left = Back (`Modifier.leftEdgeBack`, all screens except Home/Search); `FocusMemory` (FocusUtil.kt) keeps the last focused item per screen (settings hub tile, split-page category, Home gear/QR, Bioskop search button) so Back returns to it. DockHandle shows three dots.
 - Clock = `GlassClockText`: frosted glass digits (no outline); glyph outlines from `Paint.getTextPath` merged with `Path.op(UNION)` so no lines cross inside digits (not `getPathForRange`, that returns selection boxes). Not dot-matrix.
 - Dock long-press OK on an app → menu (App info / move left-right / choose icon / remove); D-pad Up closes an on-demand dock. Overlays live in `ui/components/Overlays.kt` (dock menu, icon picker, PIN pad, first-run prompt).
 - App lock: 4-digit PIN (Settings → Aplikacije); `LauncherViewModel.launchGuarded` wraps every launch.

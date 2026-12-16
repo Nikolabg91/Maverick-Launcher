@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
@@ -229,6 +230,35 @@ class ScreenshotTest {
         base.copy(screen = Screen.SET_GENERAL, update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)),
         section = "update",
     )
+
+    @Test
+    fun settingsClock() = shot(
+        base.copy(
+            screen = Screen.SET_APPEARANCE,
+            settings = base.settings.copy(status = base.settings.status.copy(clockStyle = com.maverick.launcher.data.ClockStyle.DOTS, clockSize = com.maverick.launcher.data.ClockSize.LARGE)),
+        ),
+        section = "clock",
+    )
+
+    /** All clock styles side by side (internal check, not copied to screenshots/). */
+    @Test
+    fun clockStyles() {
+        paparazzi.snapshot {
+            Box(Modifier.fillMaxSize().then(Modifier.background(androidx.compose.ui.graphics.Color(0xFF15161A)))) {
+                androidx.compose.foundation.layout.Column(Modifier.wrapContentSize().offset(10.dp, 10.dp)) {
+                    com.maverick.launcher.data.ClockStyle.entries.chunked(2).forEach { row ->
+                        androidx.compose.foundation.layout.Row {
+                            row.forEach {
+                                Box(Modifier.requiredSize(220.dp, 80.dp), contentAlignment = Alignment.Center) {
+                                    com.maverick.launcher.ui.components.ClockFace("12:45", it)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun updateDialog() = shot(base.copy(update = com.maverick.launcher.data.UpdateState(currentName = "0.4.0", available = newVersion)))

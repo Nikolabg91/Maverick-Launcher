@@ -113,15 +113,27 @@ fun HomeScreen(
     }
     val requesters = remember { List(items.size) { FocusRequester() } }
     val index = focusedIndex.coerceIn(items.indices)
-    RestoreFocus(requesters[index], focusEnabled)
+    // Povratak iz podesavanja / QR prozora: fokus na dugme iz gornje trake kojim se izaslo.
+    val qrReq = remember { FocusRequester() }
+    val gearReq = remember { FocusRequester() }
+    val showQr = state.settings.status.qr
+    RestoreFocus(
+        when (FocusMemory[Screen.HOME.name]) {
+            "qr" -> if (showQr) qrReq else requesters[index]
+            "settings" -> gearReq
+            else -> requesters[index]
+        },
+        focusEnabled,
+    )
+    val onBubbleFocused = { i: Int -> FocusMemory[Screen.HOME.name] = null; onFocusedIndex(i) }
 
     Column(Modifier.fillMaxSize()) {
         HomeTopBar(
             weather = state.weather, network = state.network, bluetooth = state.bluetooth,
             profileName = state.activeProfile?.name, battery = state.battery,
             trailing = {
-                RemoteButton(focusEnabled, onRemote)
-                SettingsButton(focusEnabled) { actions.openScreen(Screen.SETTINGS) }
+                if (showQr) RemoteButton(focusEnabled, qrReq, onRemote)
+                SettingsButton(focusEnabled, gearReq) { actions.openScreen(Screen.SETTINGS) }
             },
         )
         // Koliko se meni podigne/smanji zavisi od izgleda (klizna traka i veliki mehur su visi).
@@ -142,9 +154,9 @@ fun HomeScreen(
             contentAlignment = Alignment.Center,
         ) {
             when (state.settings.homeLayout) {
-                HomeLayout.BUBBLES -> Bubbles(items, requesters, index, focusEnabled, onFocusedIndex)
-                HomeLayout.SLIDER -> SlideBar(items, requesters, index, focusEnabled, onFocusedIndex)
-                HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onFocusedIndex)
+                HomeLayout.BUBBLES -> Bubbles(items, requesters, index, focusEnabled, onBubbleFocused)
+                HomeLayout.SLIDER -> SlideBar(items, requesters, index, focusEnabled, onBubbleFocused)
+                HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onBubbleFocused)
             }
         }
     }
@@ -152,7 +164,7 @@ fun HomeScreen(
 
 /** QR dugme (levo od podesavanja, sat je skroz desno): povezivanje telefona kao daljinskog. */
 @Composable
-private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
+private fun RemoteButton(focusEnabled: Boolean, requester: FocusRequester, onClick: () -> Unit) {
     Spacer(Modifier.width(10.dp))
     GlassBubble(
         onClick = onClick,
@@ -161,7 +173,7 @@ private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
         focusEnabled = focusEnabled,
         focusedScale = 1.15f,
         wobble = 0.6f,
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) FocusMemory[Screen.HOME.name] = "qr" }.size(48.dp),
     ) {
         Icon(androidx.compose.material.icons.Icons.Filled.QrCode2, contentDescription = LocalStrings.current.remoteButton, tint = Color.White, modifier = Modifier.size(24.dp))
     }
@@ -169,7 +181,7 @@ private fun RemoteButton(focusEnabled: Boolean, onClick: () -> Unit) {
 
 /** Podesavanja u gornjoj traci (levo od sata), mali stakleni krug sa zupcanikom. */
 @Composable
-private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
+private fun SettingsButton(focusEnabled: Boolean, requester: FocusRequester, onClick: () -> Unit) {
     Spacer(Modifier.width(10.dp))
     GlassBubble(
         onClick = onClick,
@@ -178,7 +190,8 @@ private fun SettingsButton(focusEnabled: Boolean, onClick: () -> Unit) {
         focusEnabled = focusEnabled,
         focusedScale = 1.15f,
         wobble = 0.6f,
-        modifier = Modifier.sharedSection(Screen.SETTINGS.sharedKey).size(48.dp),
+        modifier = Modifier.sharedSection(Screen.SETTINGS.sharedKey).focusRequester(requester)
+            .onFocusChanged { if (it.isFocused) FocusMemory[Screen.HOME.name] = "settings" }.size(48.dp),
     ) {
         Icon(Icons.Filled.Settings, contentDescription = LocalStrings.current.settings, tint = Color.White, modifier = Modifier.size(24.dp))
     }

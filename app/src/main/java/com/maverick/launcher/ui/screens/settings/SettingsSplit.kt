@@ -107,7 +107,11 @@ fun SettingsSplitPage(
 ) {
     if (sections.isEmpty()) return
     val previewKey = LocalPreviewSection.current
-    var selected by rememberSaveable(screen) { mutableIntStateOf(sections.indexOfFirst { it.key == previewKey }.coerceAtLeast(0)) }
+    // Povratak na stranicu: ista kategorija kao kad se izaslo (FocusMemory), ne prva.
+    var selected by remember(screen) {
+        val key = previewKey ?: com.maverick.launcher.ui.screens.FocusMemory[screen.name]
+        mutableIntStateOf(sections.indexOfFirst { it.key == key }.coerceAtLeast(0))
+    }
     if (selected > sections.lastIndex) selected = 0
     val leftReqs = remember(sections.size) { List(sections.size) { FocusRequester() } }
     var rightHasFocus by remember { mutableStateOf(false) }
@@ -132,7 +136,7 @@ fun SettingsSplitPage(
                         selected = i == selected,
                         focusEnabled = focusEnabled,
                         modifier = Modifier.focusRequester(leftReqs[i]),
-                        onFocused = { selected = i },
+                        onFocused = { selected = i; com.maverick.launcher.ui.screens.FocusMemory[screen.name] = sec.key },
                         onOpen = {
                             selected = i
                             focusManager.moveFocus(FocusDirection.Right)

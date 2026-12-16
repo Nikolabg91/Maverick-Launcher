@@ -1,6 +1,7 @@
 package com.maverick.launcher.ui
 
 import androidx.compose.animation.AnimatedContent
+import com.maverick.launcher.ui.screens.leftEdgeBack
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
@@ -158,6 +159,8 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                     label = "screen",
                 ) { target ->
                     CompositionLocalProvider(LocalAnimatedScope provides this) {
+                        // U menijima: levo kad se ne moze dalje levo = nazad (ne na pocetnom ekranu i u pretrazi zbog kursora).
+                        Box(Modifier.fillMaxSize().leftEdgeBack(target != Screen.HOME && target != Screen.SEARCH)) {
                         when (target) {
                             Screen.HOME -> HomeScreen(
                                 state = state,
@@ -178,6 +181,7 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
                             Screen.SET_APPS -> AppsSettingsScreen(state, actions, contentFocus)
                             Screen.SET_LANGUAGE -> LanguageSettingsScreen(state, actions, contentFocus)
                             Screen.APPS -> AppsScreen(state.apps, contentFocus, actions.launchApp)
+                        }
                         }
                     }
                 }

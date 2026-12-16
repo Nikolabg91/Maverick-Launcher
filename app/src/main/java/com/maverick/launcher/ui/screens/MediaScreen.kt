@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,7 +66,12 @@ fun MediaScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
         }
         feed.channels.forEach { add(if (it.moreLike) it.copy(title = "${strings.moreLike}: ${it.title}") else it) }
     }
-    RestoreFocus(firstCard, focusEnabled, shelves.isNotEmpty())
+    // Povratak iz pretrage: fokus ostaje na dugmetu pretrage.
+    val searchFocus = remember { FocusRequester() }
+    var fromSearch by remember { androidx.compose.runtime.mutableStateOf((FocusMemory[Screen.MEDIA.name] == "search").also { FocusMemory[Screen.MEDIA.name] = null }) }
+    // samo prvi put (kasnije, npr. posle zatvaranja docka, fokus ide na sadrzaj)
+    androidx.compose.runtime.LaunchedEffect(Unit) { repeat(3) { androidx.compose.runtime.withFrameNanos { } }; fromSearch = false }
+    RestoreFocus(if (fromSearch) searchFocus else firstCard, focusEnabled, shelves.isNotEmpty())
 
     Column(Modifier.fillMaxSize()) {
         SectionHeader(
@@ -78,7 +85,7 @@ fun MediaScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
                     selectedRequester = tabsFocus,
                 )
                 Spacer(Modifier.width(14.dp))
-                SearchButton(focusEnabled) { actions.openScreen(Screen.SEARCH) }
+                SearchButton(focusEnabled, Modifier.focusRequester(searchFocus)) { FocusMemory[Screen.MEDIA.name] = "search"; actions.openScreen(Screen.SEARCH) }
             },
             trailing = { LiveClock() },
         )
@@ -119,14 +126,14 @@ fun MediaScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled: 
 }
 
 @Composable
-fun SearchButton(focusEnabled: Boolean, onClick: () -> Unit) {
+fun SearchButton(focusEnabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     GlassBubble(
         onClick = onClick,
         tint = Accents.Neutral,
         seed = 77,
         focusEnabled = focusEnabled,
         focusedScale = 1.12f,
-        modifier = Modifier.size(52.dp),
+        modifier = modifier.size(52.dp),
     ) {
         Icon(Icons.Filled.Search, contentDescription = LocalStrings.current.search, tint = Color.White, modifier = Modifier.size(24.dp))
     }
