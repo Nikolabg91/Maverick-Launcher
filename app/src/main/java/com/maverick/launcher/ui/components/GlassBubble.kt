@@ -69,10 +69,8 @@ fun GlassBubble(
     onLongClick: (() -> Unit)? = null,
     /** Jacina drhtanja (1 = puno, npr. 0.5 u traci). */
     wobble: Float = 1f,
-    /** Posle koliko ms zadrzanog fokusa krece drhtanje (mehurici: kad kapljica stigne). */
+    /** Posle koliko ms zadrzanog fokusa krece drhtanje. */
     wobbleDelayMs: Long = 110,
-    /** Deo ivice (u lokalnim koordinatama) koji se trenutno ne crta – spoj sa tecnoscu. */
-    rimCut: (() -> androidx.compose.ui.graphics.Path?)? = null,
     /** Javlja trenutnu skalu (za tacan oblik tecnosti oko mehura). */
     onScale: ((Float) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -167,7 +165,7 @@ fun GlassBubble(
                         val t = wobbleTime.floatValue
                         val a = wobbleAmp.floatValue
                         val path = outline.stadium(c.x, c.y, rx, ry) { theta -> geometry.offset(theta, t, a) }
-                        drawGlass(path, c.x, c.y, rx, ry, tint, h, strokeCut = rimCut?.invoke())
+                        drawGlass(path, c.x, c.y, rx, ry, tint, h)
                     }
                     // Klizna traka: glatka pilula / krug, bez drhtanja.
                     com.maverick.launcher.data.HomeLayout.SLIDER ->

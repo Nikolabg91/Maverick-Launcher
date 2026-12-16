@@ -26,7 +26,8 @@ enum class Language(val label: String, val locale: Locale) {
     SHAKESPEARE("Shakespeare · Starinski engleski", Locale.US),
 }
 
-enum class DockMode { ON_DEMAND, ALWAYS, OFF }
+/** Traka: na zahtev ili uvek otvorena (iskljucivanje je uklonjeno; stara vrednost OFF se cita kao ON_DEMAND). */
+enum class DockMode { ON_DEMAND, ALWAYS }
 
 /** Dugmici u traci (pored aplikacija). Podrazumevano samo "Sve aplikacije". */
 enum class DockButton { HOME, CINEMA, MUSIC, SETTINGS, OPTIMIZE, ALL_APPS }

@@ -1,11 +1,11 @@
 {
   "launcher": {
-    "versionCode": 6,
-    "versionName": "0.5.0",
-    "apk": "Maverick-Launcher-v0.5.0.apk",
+    "versionCode": 7,
+    "versionName": "0.5.1",
+    "apk": "Maverick-Launcher-v0.5.1.apk",
     "notes": {
-      "sr": "Šest izgleda sata i četiri veličine, QR dugme se može sakriti, strelica levo na ivici menija vraća nazad i fokus ostaje gde je bio, tri tačkice za traku.",
-      "en": "Six clock styles in four sizes, the QR button can be hidden, Left at the edge of a menu goes back and focus stays where it was, three dots for the dock."
+      "sr": "Ispravke: postavljanje Mavericka za podrazumevani launcher radi i na TV-ima bez root-a / ADB-a (inače preuzima Home dugme), dugmad za fabrički launcher i druge launchere uvek nešto urade, upozorenje za prodajni (retail) režim, traka samo na početnom ekranu, uklonjeno prelivanje između mehurića.",
+      "en": "Bug fixes: making Maverick the default launcher works on TVs without root / ADB (otherwise it takes over the Home button), the stock-launcher and other-launcher buttons always do something, a warning for retail mode, the dock only on the home screen, no more liquid flow between bubbles."
     }
   },
   "remote": {

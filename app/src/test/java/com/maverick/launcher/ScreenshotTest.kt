@@ -187,9 +187,6 @@ class ScreenshotTest {
     fun remoteQr() = shot(base.copy(showRemoteQr = true))
 
     @Test
-    fun bubblesDroplet() = shot(base, preview = 0.42f)
-
-    @Test
     fun homeBigBubble() = shot(base.copy(settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.BLOB)))
 
     @Test

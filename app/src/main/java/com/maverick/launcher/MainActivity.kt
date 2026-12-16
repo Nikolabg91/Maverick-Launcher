@@ -49,6 +49,27 @@ class MainActivity : ComponentActivity() {
         viewModel.onResume()
     }
 
+    /** Tekstovi za odgovor na zahtev za ulogu HOME (jezik u trenutku pritiska). */
+    private var homeRoleTexts: Pair<String, com.maverick.launcher.ui.i18n.SetupStrings>? = null
+    private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        homeRoleTexts?.let { (ok, msg) -> viewModel.onHomeRoleResult(ok, msg) }
+    }
+
+    /**
+     * Sistemski zahtev za ulogu HOME. Mora "for result": bez pozivaoca se prozor odmah sam zatvori
+     * (zato ranije dugme nije radilo nista). true = prozor je otvoren.
+     */
+    private fun requestHomeRole(ok: String, msg: com.maverick.launcher.ui.i18n.SetupStrings): Boolean {
+        homeRoleTexts = ok to msg
+        if (Build.VERSION.SDK_INT >= 29) {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                if (runCatching { homeRoleRequest.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME)) }.isSuccess) return true
+            }
+        }
+        return runCatching { homeRoleRequest.launch(Intent(Settings.ACTION_HOME_SETTINGS)) }.isSuccess
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -131,7 +152,7 @@ class MainActivity : ComponentActivity() {
                     openContent = ::openContent,
                     search = vm::search,
                     updateSettings = vm::updateSettings,
-                    chooseDefaultLauncher = { vm.makeDefault(strings.done, ::chooseDefaultLauncher) },
+                    chooseDefaultLauncher = { vm.makeDefault(strings.done, strings.setup) { requestHomeRole(strings.done, strings.setup) } },
                     openAccessibilitySettings = { start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                     openHomeApp = ::openHomeApp,
                     requestTvPermission = { permissionRequest.launch(arrayOf(TvProviderSource.PERMISSION)) },
@@ -162,7 +183,7 @@ class MainActivity : ComponentActivity() {
                     setPin = vm::setPin,
                     removePin = vm::removePin,
                     toggleLockedApp = vm::toggleLockedApp,
-                    disableOtherLauncherServices = { vm.disableOtherLauncherServices(strings.done) },
+                    disableOtherLauncherServices = { vm.disableOtherLauncherServices(strings.done, strings.setup) },
                     refreshAudio = vm::refreshAudio,
                     checkUpdate = { vm.checkUpdate(manual = true) },
                     installUpdate = vm::installUpdate,
@@ -180,8 +201,8 @@ class MainActivity : ComponentActivity() {
                     toggleMusicSource = vm::toggleMusicSource,
                     confirmMusicSources = { vm.confirmMusicSources(::launch) },
                     closeMusicSources = vm::closeMusicSources,
-                    checkAdb = { vm.checkAdb(strings.adbOk) },
-                    setStockLauncher = { enabled -> vm.setStockLauncher(enabled, strings.done) },
+                    checkAdb = { vm.checkAdb(strings.adbOk, strings.setup) },
+                    setStockLauncher = { enabled -> vm.setStockLauncher(enabled, strings.done, strings.setup) },
                     revertLauncher = { vm.revertLauncher(strings.done, ::openPreviousHome) },
                     optimize = ::optimizeNow,
                 )

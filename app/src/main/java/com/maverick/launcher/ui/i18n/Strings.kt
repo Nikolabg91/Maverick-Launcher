@@ -36,7 +36,7 @@ data class Strings(
     val dockButtons: String, val dockButtonsDesc: String, val optimize: String,
     val optimizing: String, val optimizeDone: (Int, Long) -> String, val optimizeNoAdb: (Long) -> String,
     val dock: String, val dockMode: String, val dockAnimation: String, val dockApps: (Int, Int) -> String,
-    val modeOnDemand: String, val modeAlways: String, val modeOff: String,
+    val modeOnDemand: String, val modeAlways: String,
     val background: String, val bgDefault: String, val bgImage: String, val bgFolder: String, val bgSubreddit: String,
     val bgImagePath: String, val bgFolderPath: String, val bgSubredditName: String, val bgInterval: String, val minutes: String,
     val storagePermission: String,
@@ -76,6 +76,8 @@ data class Strings(
     val upd: UpdateStrings = UpdateStrings.EN,
     /** Sat i QR u gornjoj traci (posebna klasa, isti razlog kao [upd]). */
     val clk: ClockStrings = ClockStrings.EN,
+    /** Poruke podesavanja launchera kad ADB nije dostupan / TV ne dozvoljava (posebna klasa, isti razlog kao [upd]). */
+    val setup: SetupStrings = SetupStrings.EN,
 ) {
     fun title(screen: Screen): String = when (screen) {
         Screen.HOME -> home
@@ -157,7 +159,7 @@ data class Strings(
             optimizeDone = { n, mb -> "Ugašeno aplikacija: $n • oslobođeno $mb MB" },
             optimizeNoAdb = { mb -> "Oslobođeno $mb MB (za potpunu optimizaciju uključi ADB pristup u Podešavanja → Opšte)" },
             dock = "Traka", dockMode = "Prikaz", dockAnimation = "Animacija", dockApps = { n, max -> "APLIKACIJE U TRACI ($n/$max)" },
-            modeOnDemand = "Na zahtev", modeAlways = "Uvek otvorena", modeOff = "Isključena",
+            modeOnDemand = "Na zahtev", modeAlways = "Uvek otvorena",
             background = "Pozadina", bgDefault = "Podrazumevana", bgImage = "Slika", bgFolder = "Folder sa slikama", bgSubreddit = "Subreddit",
             bgImagePath = "Putanja do slike", bgFolderPath = "Putanja do foldera", bgSubredditName = "Subreddit", bgInterval = "Promena na", minutes = "min",
             storagePermission = "Za slike sa uređaja potrebna je dozvola za pristup slikama.",
@@ -207,6 +209,7 @@ data class Strings(
             upd = UpdateStrings.SR,
             snd = SoundStrings.SR,
             clk = ClockStrings.SR,
+            setup = SetupStrings.SR,
             autoOptimize = "Automatska optimizacija",
             autoOptimizeDesc = "Kad memorija postane tesna, a ti si na početnom ekranu, oslobađa se memorija pozadinskih procesa (najviše jednom u 30 min). Aplikacije se ne gase nasilno; muzika i aktivni servisi ostaju.",
             youtubeApp = "Aplikacija za YouTube", youtubeAppDesc = "Kartica Tube u Bioskopu, pretraga i video snimci otvaraju se u ovoj aplikaciji.",
@@ -266,7 +269,7 @@ data class Strings(
             optimizeDone = { n, mb -> "Apps closed: $n • freed $mb MB" },
             optimizeNoAdb = { mb -> "Freed $mb MB (for full optimization enable ADB access in Settings → General)" },
             dock = "Dock", dockMode = "Mode", dockAnimation = "Animation", dockApps = { n, max -> "APPS IN DOCK ($n/$max)" },
-            modeOnDemand = "On demand", modeAlways = "Always open", modeOff = "Off",
+            modeOnDemand = "On demand", modeAlways = "Always open",
             background = "Background", bgDefault = "Default", bgImage = "Image", bgFolder = "Image folder", bgSubreddit = "Subreddit",
             bgImagePath = "Image path", bgFolderPath = "Folder path", bgSubredditName = "Subreddit", bgInterval = "Change every", minutes = "min",
             storagePermission = "Images from the device need photo access permission.",
@@ -435,6 +438,50 @@ data class ClockStrings(
             styles = listOf("Staklo", "Tačkice", "Tanak", "Obris", "Debeo", "Digitalni"),
             sizes = listOf("Mali", "Srednji", "Veliki", "Najveći"),
             clockHidden = "Sat je isključen u Gornjoj traci.",
+        )
+    }
+}
+
+/** Podesavanje launchera: sta se desava kad TV ne dozvoljava korak (nema ADB-a, prodajni rezim...). */
+data class SetupStrings(
+    val adbOff: String,
+    val homeByService: String,
+    val homeServiceManual: String,
+    val homeAsk: String,
+    val otherManual: String,
+    val stockManual: String,
+    val alreadyOn: String,
+    val alreadyOff: String,
+    val demoMode: String,
+    val debugBlocked: String,
+    val waitAdb: String,
+) {
+    companion object {
+        val EN = SetupStrings(
+            adbOff = "Network debugging is off on this TV, so Maverick can't do this step by itself.",
+            homeByService = "This TV doesn't let another app become the home screen, so Maverick now takes over the Home button instead (Maverick Home button service is on).",
+            homeServiceManual = "This TV doesn't let another app become the home screen. In the accessibility settings that just opened, turn on “Maverick Home button”: the Home button will then open Maverick.",
+            homeAsk = "Choose Maverick in the window that just opened.",
+            otherManual = "In the accessibility settings that just opened, turn off the other launcher's service.",
+            stockManual = "In the app info that just opened, choose Disable (or Enable to bring it back).",
+            alreadyOn = "Already running: nothing to start.",
+            alreadyOff = "Already turned off.",
+            demoMode = "This TV is in retail (store demo) mode. That mode can block debugging and the choice of home screen. Turn retail mode off in the TV's settings, or reset the TV, for full control; until then the Home button service still works.",
+            debugBlocked = "Debugging is blocked on this TV by a device policy, so steps that need ADB can't work here. The Home button service still works.",
+            waitAdb = "Working… If the TV asks “Allow debugging?”, choose Always allow.",
+        )
+        val SR = SetupStrings(
+            adbOff = "Mrežno otklanjanje grešaka (network debugging) je isključeno na ovom TV-u, pa Maverick ne može sam da uradi ovaj korak.",
+            homeByService = "Ovaj TV ne dozvoljava da druga aplikacija bude početni ekran, pa Maverick sada preuzima Home dugme (uključen je servis „Maverick Home dugme“).",
+            homeServiceManual = "Ovaj TV ne dozvoljava da druga aplikacija bude početni ekran. U podešavanjima pristupačnosti koja su se otvorila uključi „Maverick Home dugme“: Home dugme će tada otvarati Maverick.",
+            homeAsk = "U prozoru koji se otvorio izaberi Maverick.",
+            otherManual = "U podešavanjima pristupačnosti koja su se otvorila isključi servis drugog launchera.",
+            stockManual = "U informacijama o aplikaciji koje su se otvorile izaberi Onemogući (ili Omogući da ga vratiš).",
+            alreadyOn = "Već radi: nema šta da se pokrene.",
+            alreadyOff = "Već je isključen.",
+            demoMode = "Ovaj TV je u prodajnom (demo / retail) režimu. Taj režim može da blokira otklanjanje grešaka i izbor početnog ekrana. Za punu kontrolu isključi retail režim u podešavanjima TV-a ili resetuj TV; do tada radi servis za Home dugme.",
+            debugBlocked = "Otklanjanje grešaka je na ovom TV-u zabranjeno politikom uređaja, pa koraci kojima treba ADB ovde ne mogu da rade. Servis za Home dugme i dalje radi.",
+            waitAdb = "Radi se… Ako TV pita „Dozvoliti otklanjanje grešaka?“, izaberi Uvek dozvoli.",
         )
     }
 }

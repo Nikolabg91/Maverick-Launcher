@@ -2,6 +2,31 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## v0.5.1 – 2026-12-16
+
+Bug fixes for TVs without root, the dock and the home screen.
+
+### Downloads
+- `Maverick-Launcher-v0.5.1.apk` – TV launcher (Android TV / Google TV, Android 8.0+)
+- The phone remote is unchanged: `Maverick-Remote-v0.5.0.apk`
+
+Installed launchers offer this version by themselves.
+
+### Launcher
+- **Making Maverick the default launcher works on more TVs** (*Settings → General → Launcher → Default launcher*):
+  - the system "choose a home app" window now really opens (before, it closed by itself, so the button seemed to do nothing);
+  - with ADB, Maverick tries the Home role and then `set-home-activity`; if the TV refuses both (e.g. Google TV without root), it takes over the **Home button** with its own accessibility service instead;
+  - without ADB, and when the TV has no "home app" choice, the accessibility settings open so you can turn on *Maverick Home button*.
+- **System launcher (Start / Remove)** and **Other launchers' services** always give an answer now:
+  - when network debugging is off, they say so right away instead of waiting up to a minute;
+  - without ADB they open the right system screen (app info / accessibility settings) so you can do the step yourself;
+  - *Start* when the stock home screen is already running says so; the buttons are no longer coloured as if one were selected.
+- **Retail (store demo) mode** and debugging blocked by a device policy are detected and explained in *Settings → General → Launcher*.
+- Long actions in that page can no longer stay on "Working…" forever (90 s limit).
+- **Dock only on the home screen**: other screens (All apps, Music, Cinema, Settings) have no dock, so it can't trap focus there any more.
+- The dock option **Off** was removed: the dock is either on demand or always open (a saved "Off" becomes "On demand").
+- **Home screen bubbles**: the liquid flow between bubbles was removed; bubbles still wobble when they get focus.
+
 ## v0.5.0 – 2026-12-16
 
 Clock styles, a cleaner top bar and easier menu navigation with the remote.

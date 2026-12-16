@@ -24,6 +24,6 @@ enum class Screen(val accent: Color, val parent: Screen?) {
     /** Podesavanja: traka tu ne postoji (ni prikaz ni fokus). */
     val isSettings: Boolean get() = this == SETTINGS || parent == SETTINGS
 
-    /** Ekrani bez trake: podesavanja i Bioskop (Filmovi/Serije/Tube) sa pretragom. */
-    val noDock: Boolean get() = isSettings || this == MEDIA || this == SEARCH
+    /** Traka (dock) postoji samo na pocetnom ekranu; na ostalim ekranima je nema (ni prikaz ni fokus). */
+    val noDock: Boolean get() = this != HOME
 }

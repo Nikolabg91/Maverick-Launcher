@@ -95,6 +95,9 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
     val action = state.systemAction
     val sections = listOf(
         SettingsSection("launcher", s.secLauncher, if (sys.isDefaultLauncher) s.defaultLauncherYes else s.makeDefaultHint, Icons.Filled.Home) {
+            // Prodajni rezim / zabranjen debug: objasni zasto koraci mozda ne rade.
+            if (sys.demoMode) item { StatusText(false, s.setup.demoMode) }
+            if (sys.debugBlocked) item { StatusText(false, s.setup.debugBlocked) }
             item {
                 ActionRow(s.adbTitle, s.adbDesc) {
                     StatusText(sys.adbAvailable == true, when (sys.adbAvailable) { true -> s.adbOk; false -> s.adbNo; null -> s.adbUnknown })
@@ -108,12 +111,11 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
                 }
             }
             item {
-                val anyEnabled = sys.stockLaunchers.any { it.enabled && !it.guarded }
                 ActionRow(s.stockLauncher, s.stockLauncherDesc) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Choice(s.stockStart, sys.stockLaunchers.isNotEmpty() && anyEnabled, focusEnabled) { actions.setStockLauncher(true) }
-                            Choice(s.stockRemove, sys.stockLaunchers.isNotEmpty() && !anyEnabled, focusEnabled) { actions.setStockLauncher(false) }
+                            Choice(s.stockStart, false, focusEnabled) { actions.setStockLauncher(true) }
+                            Choice(s.stockRemove, false, focusEnabled) { actions.setStockLauncher(false) }
                         }
                         if (sys.stockLaunchers.isEmpty()) Hint(s.stockNone)
                         sys.stockLaunchers.forEach { st ->
@@ -203,7 +205,7 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
     )
     LaunchedEffect(Unit) { actions.refreshAudio() }
     val showBanner = action.busy || action.message != null
-    val banner: @Composable () -> Unit = { StatusText(!action.error, if (action.busy) s.working else action.message.orEmpty()) }
+    val banner: @Composable () -> Unit = { StatusText(!action.error, if (action.busy) s.setup.waitAdb else action.message.orEmpty()) }
     SettingsSplitPage(Screen.SET_GENERAL, focusEnabled, sections, banner = banner.takeIf { showBanner })
 }
 
@@ -281,7 +283,7 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
     }
     fun status(t: (StatusBarSettings) -> StatusBarSettings) = actions.updateSettings { it.copy(status = t(it.status)) }
     val layouts = listOf(HomeLayout.BUBBLES to s.layoutBubbles, HomeLayout.SLIDER to s.layoutSlider, HomeLayout.BLOB to s.layoutBlob)
-    val modes = listOf(DockMode.ON_DEMAND to s.modeOnDemand, DockMode.ALWAYS to s.modeAlways, DockMode.OFF to s.modeOff)
+    val modes = listOf(DockMode.ON_DEMAND to s.modeOnDemand, DockMode.ALWAYS to s.modeAlways)
     val sizes = listOf(DockSize.SMALL to s.sizeSmall, DockSize.MEDIUM to s.sizeMedium, DockSize.LARGE to s.sizeLarge)
     val gradientName = { g: GradientPreset -> s.gradientNames.getOrElse(g.ordinal) { g.name } }
 

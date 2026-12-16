@@ -18,7 +18,6 @@ NAMES = {
     "home": "01_home",
     "homeSlider": "02_home_slide_bar",
     "homeBigBubble": "03_home_big_bubble",
-    "bubblesDroplet": "04_bubbles_liquid_flow",
     "homeDockOpen": "05_home_dock",
     "dockSlider": "06_dock_slide_bar",
     "dockSwirl": "07_dock_swirl",

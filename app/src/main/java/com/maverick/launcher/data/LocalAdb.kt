@@ -33,8 +33,19 @@ class LocalAdb private constructor(context: Context) {
         return AdbKeyPair.read(priv, pub)
     }
 
+    /** Brza provera (bez cekanja): da li uopste nesto slusa na 127.0.0.1:5555 (mrezni debug ukljucen). */
+    fun portOpen(): Boolean = runCatching {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", 5555), 700) }
+        true
+    }.getOrDefault(false)
+
     /** Izvrsi shell komandu kao "shell" korisnik. Baca izuzetak ako ADB nije dostupan ili komanda ne uspe. */
     suspend fun shell(command: String): String = withContext(Dispatchers.IO) {
+        // Mrezni debug iskljucen: odmah greska, bez cekanja na timeout veze.
+        if (dadb == null && !portOpen()) {
+            available = false
+            throw AdbOffException()
+        }
         lock.withLock {
             try {
                 // Jedna veza se cuva i ponovo koristi (otvaranje veze je najsporiji deo).
@@ -50,6 +61,7 @@ class LocalAdb private constructor(context: Context) {
                 r.output
             } catch (e: IllegalStateException) {
                 throw e
+
             } catch (e: Exception) {
                 close()
                 available = false
@@ -104,3 +116,6 @@ class LocalAdb private constructor(context: Context) {
         }
     }
 }
+
+/** Mrezni debug (ADB, port 5555) nije ukljucen na TV-u. */
+class AdbOffException : Exception("ADB: network debugging is off")

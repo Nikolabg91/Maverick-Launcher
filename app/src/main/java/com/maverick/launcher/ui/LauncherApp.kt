@@ -77,7 +77,6 @@ fun LauncherApp(state: LauncherUiState, actions: LauncherActions) {
     val inSettings = state.screen.noDock
     val dockShown = !inSettings && when (mode) {
         DockMode.ALWAYS -> true
-        DockMode.OFF -> false
         DockMode.ON_DEMAND -> state.dockVisible
     }
     // Meni aplikacije u traci (dugi OK) i na koju stavku se vraca fokus kad se zatvori.

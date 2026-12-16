@@ -1,5 +1,7 @@
 package com.maverick.launcher
 
+import com.maverick.launcher.ui.i18n.SetupStrings
+
 import android.content.pm.PackageManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -49,6 +51,7 @@ import com.maverick.launcher.ui.SystemActionState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import android.content.Intent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -391,7 +394,8 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         if (_systemAction.value.busy) return
         _systemAction.value = SystemActionState(busy = true)
         viewModelScope.launch {
-            _systemAction.value = runCatching { action() }.fold(
+            // Nikad beskonacno "radi se" (npr. TV ceka potvrdu debuga koju niko ne vidi): posle 90 s greska.
+            _systemAction.value = runCatching { kotlinx.coroutines.withTimeout(90_000) { action() } }.fold(
                 onSuccess = { SystemActionState(message = it) },
                 onFailure = { SystemActionState(message = it.message ?: it.javaClass.simpleName, error = true) },
             )
@@ -401,37 +405,96 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun checkAdb(okText: String) = runSystem {
-        adb.shell("echo ok")
+    fun checkAdb(okText: String, msg: SetupStrings) = runSystem {
+        try {
+            adb.shell("echo ok")
+        } catch (e: com.maverick.launcher.data.AdbOffException) {
+            throw IllegalStateException(msg.adbOff)
+        }
         refresh.value++
         okText
     }
 
-    /** Maverick kao podrazumevani launcher preko ADB-a; ako ADB ne radi -> [fallback] (sistemski izbor). */
-    fun makeDefault(okText: String, fallback: () -> Unit) = runSystem {
-        snapshotPreviousHome()
-        try {
-            adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME ${app.packageName}")
-            okText
-        } catch (e: Exception) {
-            fallback()
-            throw e
+    /** Radi li ADB (brzo: ako je mrezni debug iskljucen, odmah false). */
+    private suspend fun adbWorks(): Boolean = runCatching { adb.shell("echo ok") }.isSuccess
+
+    private fun openSettingsScreen(intent: Intent): Boolean = runCatching {
+        app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+
+    /** Ukljuci nas servis za Home dugme (preko ADB-a) i presretanje Home-a. */
+    private suspend fun enableHomeService() {
+        settingsRepository.update { it.copy(overrideHome = true, skipStockLauncher = true) }
+        val ours = "${app.packageName}/${com.maverick.launcher.service.HomeButtonService::class.java.name}"
+        val current = LauncherSystem.accessibilityServices(app)
+        if (current.split(':').none { it.startsWith(app.packageName + "/") }) {
+            val wanted = (current.split(':').filter { it.isNotBlank() } + ours).joinToString(":")
+            adb.shell("settings put secure enabled_accessibility_services '$wanted'")
         }
+        adb.shell("settings put secure accessibility_enabled 1")
     }
 
-    /** Pokreni / Ukloni sistemski (fabricki) launcher. Gasi se sa disable-user, pa podaci ostaju. */
-    fun setStockLauncher(enabled: Boolean, okText: String) = runSystem {
+    /**
+     * Maverick kao podrazumevani launcher. Sa ADB-om: uloga HOME, pa set-home-activity; ako TV ni to ne dozvoli
+     * (npr. Google TV bez root-a), Maverick preuzima Home dugme preko svog servisa pristupacnosti.
+     * Bez ADB-a: sistemski zahtev za ulogu ([askRole], mora "for result"), inace podesavanja pristupacnosti.
+     */
+    fun makeDefault(okText: String, msg: SetupStrings, askRole: () -> Boolean) = runSystem {
+        snapshotPreviousHome()
+        if (LauncherSystem.isDefault(app)) return@runSystem okText
+        if (adbWorks()) {
+            runCatching { adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME ${app.packageName}") }
+            delay(400)
+            if (!LauncherSystem.isDefault(app)) {
+                runCatching { adb.shell("cmd package set-home-activity --user 0 ${app.packageName}/.MainActivity") }
+                delay(400)
+            }
+            if (LauncherSystem.isDefault(app)) return@runSystem okText
+            enableHomeService()
+            return@runSystem msg.homeByService
+        }
+        if (askRole()) return@runSystem msg.homeAsk
+        homeRoleRefused(msg)
+    }
+
+    /** Sistem nije dao ulogu HOME (ili je nema): Home dugme preko naseg servisa, korisnik ga ukljucuje rucno. */
+    private fun homeRoleRefused(msg: SetupStrings): String {
+        if (LauncherSystem.isDefault(app)) return msg.alreadyOn
+        settingsRepository.update { it.copy(overrideHome = true, skipStockLauncher = true) }
+        if (LauncherSystem.isAccessibilityEnabled(app)) return msg.homeByService
+        openSettingsScreen(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        throw IllegalStateException(msg.homeServiceManual)
+    }
+
+    /** Odgovor na sistemski zahtev za ulogu HOME (MainActivity, onActivityResult). */
+    fun onHomeRoleResult(okText: String, msg: SetupStrings) = runSystem {
+        delay(300)
+        if (LauncherSystem.isDefault(app)) okText else homeRoleRefused(msg)
+    }
+
+    /** Pokreni / Ukloni sistemski (fabricki) launcher. Gasi se sa disable-user, pa podaci ostaju. Bez ADB-a: info o aplikaciji. */
+    fun setStockLauncher(enabled: Boolean, okText: String, msg: SetupStrings) = runSystem {
         val stock = LauncherSystem.stockLaunchers(app)
+        if (stock.isEmpty()) return@runSystem okText
+        val targets = if (enabled) {
+            stock.filter { !it.enabled && it.packageName in device.value.disabledByUs }.map { it.packageName }
+                .ifEmpty { stock.filter { !it.enabled }.map { it.packageName }.take(1) }
+        } else stock.filter { it.enabled && !it.guarded }.map { it.packageName }
+        val healGuarded = !enabled && stock.any { it.guarded && !it.enabled }
+        if (targets.isEmpty() && !healGuarded) return@runSystem if (enabled) msg.alreadyOn else msg.alreadyOff
+        if (!adbWorks()) {
+            targets.firstOrNull()?.let { pkg ->
+                openSettingsScreen(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$pkg")))
+            }
+            throw IllegalStateException("${msg.adbOff} ${msg.stockManual}")
+        }
         if (enabled) {
-            val targets = stock.filter { !it.enabled && it.packageName in device.value.disabledByUs }.map { it.packageName }
-                .ifEmpty { listOfNotNull(stock.firstOrNull { !it.enabled }?.packageName) }
             targets.forEach { adb.shell("pm enable $it") }
             settingsRepository.updateDevice { it.copy(disabledByUs = it.disabledByUs - targets.toSet()) }
         } else {
             snapshotPreviousHome()
             // Guarded launchers stay on (and are healed if an older version turned them off).
             stock.filter { it.guarded && !it.enabled }.forEach { adb.shell("pm enable ${it.packageName}") }
-            val targets = stock.filter { it.enabled && !it.guarded }.map { it.packageName }
             targets.forEach { adb.shell("pm disable-user --user 0 $it") }
             settingsRepository.updateDevice { it.copy(disabledByUs = it.disabledByUs + targets) }
         }
@@ -697,8 +760,12 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Korak (rucno): iskljuci servise pristupacnosti drugih launchera, koji ih vracaju na ekran. */
-    fun disableOtherLauncherServices(okText: String) = runSystem {
+    fun disableOtherLauncherServices(okText: String, msg: SetupStrings) = runSystem {
         snapshotPreviousHome()
+        if (!adbWorks()) {
+            openSettingsScreen(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            throw IllegalStateException("${msg.adbOff} ${msg.otherManual}")
+        }
         val homes = LauncherSystem.launchers(app).map { it.packageName }.toSet()
         val current = LauncherSystem.accessibilityServices(app)
         val kept = current.split(':').filter { it.isNotBlank() && it.substringBefore('/') !in homes }.joinToString(":")

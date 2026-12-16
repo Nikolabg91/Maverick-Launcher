@@ -45,7 +45,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.5.0.apk`](releases/Maverick-Launcher-v0.5.0.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Launcher-v0.5.1.apk`](releases/Maverick-Launcher-v0.5.1.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
 | [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
@@ -54,7 +54,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.5.0.apk
+adb install -r Maverick-Launcher-v0.5.1.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.
@@ -72,10 +72,11 @@ Nothing is changed on the TV automatically. Every step is a separate button in *
    - The first time, the TV shows *"Allow debugging?"*. Choose **Always allow**.
 2. **Default launcher → Change.**
    - Maverick makes itself the holder of Android's Home role (`cmd role add-role-holder … android.app.role.HOME`), so the Home button now opens it.
-   - Without ADB, Android's own "choose a home app" screen opens instead.
+   - If the TV refuses that (for example Google TV without root), Maverick tries `cmd package set-home-activity`, and if that is refused too, it takes over the **Home button** with its own accessibility service instead.
+   - Without ADB, Android's own "choose a home app" window opens. If the TV has none, the accessibility settings open so you can turn on *Maverick Home button*.
    - The launcher that was default before is remembered.
 3. **System launcher → Remove** (optional).
-   - The stock home screen is disabled with `pm disable-user`. Its data is kept, and **Start** brings it back.
+   - The stock home screen is disabled with `pm disable-user`. Its data is kept, and **Start** brings it back. Without ADB, the app info of the stock launcher opens, where you can disable or enable it yourself.
    - On Google TV based systems, Google's launcher is never disabled: their setup wizard would otherwise loop on a black screen. There Maverick wins through the Home role alone.
 4. **Other launchers' services → Turn off** (only shown when needed).
    - Some third-party launchers run an *accessibility service* that reopens them whenever another home screen appears. This turns those services off.
@@ -130,7 +131,7 @@ When something needs ADB and it isn't allowed, the screen says so.
 
 ### Home screen
 - **Three themes**, applied to every glass element of the launcher:
-  - **Bubbles**: organic glass bubbles. When focus moves to the neighbouring bubble, the liquid flows over, a thin bridge stretches and snaps, and the new bubble wobbles.
+  - **Bubbles**: organic glass bubbles that wobble like jelly when they get focus.
   - **Slide bar**: one glass bar with a liquid indicator that follows focus.
   - **Big bubble**: one bubble across all sections that swells into a circle on the selected one.
 - Sections:
@@ -170,14 +171,14 @@ Searches the Stremio catalog (Cinemeta), app channels, Netflix and YouTube (Smar
 - Music and Cinema feeds are kept strictly apart, and the first time you open Music you choose which apps feed it.
 
 ### Dock
-Available on every screen (MENU key, Home while on the home screen, or D-pad down onto the ••• handle) and closed with Back.
+On the home screen (MENU key, Home while on the home screen, or D-pad down onto the ••• handle), closed with Back. Other screens have no dock.
 - Long-press OK on an app for:
   - app info;
   - choose icon (icon packs supported: ADW / Nova `appfilter`);
   - remove;
   - **move** it left or right.
 - Optional buttons: Home, Cinema, Music, Settings, Optimize, All apps.
-- Size and mode (on demand / always / off) can be changed.
+- Size and mode (on demand / always open) can be changed.
 - Opening animation: off, *Balloon* or *Swirl*. The swirl is a calm white portal that stretches into the dock.
 
 ### Profiles and app lock
@@ -377,8 +378,8 @@ Both apps are signed with the same key across versions, so updates install over 
 |---|---|
 | ![Big bubble](screenshots/03_home_big_bubble.png) | ![Slide bar](screenshots/02_home_slide_bar.png) |
 | Big bubble theme | Slide bar theme |
-| ![Liquid flow](screenshots/04_bubbles_liquid_flow.png) | ![Dock](screenshots/05_home_dock.png) |
-| Bubbles: liquid flowing between bubbles | Dock |
+| ![Dock slide bar](screenshots/06_dock_slide_bar.png) | ![Dock](screenshots/05_home_dock.png) |
+| Dock with the slide bar theme | Dock |
 | ![Swirl](screenshots/07_dock_swirl.png) | ![Gradient](screenshots/08_home_no_profile_gradient.png) |
 | Dock opening with the swirl animation | Midnight background, no profiles |
 | ![Movies](screenshots/10_cinema_movies.png) | ![Series](screenshots/11_cinema_series.png) |
@@ -464,6 +465,7 @@ tools/                        screenshot stitching, TV restore script
 
 | Problem | What to do |
 |---|---|
+| The TV is in **retail / store demo mode** | Maverick shows a warning in Settings → General → Launcher. That mode can block debugging and the choice of home screen; turn it off in the TV's settings (or reset the TV). Until then the Home button service still works. |
 | *ADB access: Not available* | Turn on network/USB debugging in Developer options, press **Check** and accept *Allow debugging* on the TV with *Always allow*. |
 | The phone remote moves only inside Maverick | Same as above: keys for other apps need ADB. |
 | The phone can't find the TV | Phone and TV must be on the same Wi-Fi. Use ⋮ → *Scan code again*. The QR code changes if the TV's address changes. |

@@ -24,6 +24,10 @@ data class SystemState(
     val adbAvailable: Boolean? = null,
     /** Imena drugih launchera ciji je servis pristupacnosti ukljucen (oni ih vracaju na ekran). */
     val otherLauncherServices: List<String> = emptyList(),
+    /** TV je u prodajnom (demo / retail) rezimu: to moze da blokira debug i promenu launchera. */
+    val demoMode: Boolean = false,
+    /** Politika uredjaja zabranjuje debug (ADB nije moguc). */
+    val debugBlocked: Boolean = false,
 )
 
 /** Stanje launchera u sistemu (podrazumevani, accessibility servis, drugi i sistemski launcheri). */
@@ -47,7 +51,22 @@ object LauncherSystem {
         previousHomeLabel = previousHome?.let { label(context, it) },
         adbAvailable = adbAvailable,
         otherLauncherServices = otherLauncherServices(context).map { label(context, it) },
+        demoMode = isDemoMode(context),
+        debugBlocked = isDebugBlocked(context),
     )
+
+    /** Prodajni / demo rezim (Settings.Global device_demo_mode, demo korisnik ili retail aplikacija kao vlasnik uredjaja). */
+    fun isDemoMode(context: Context): Boolean = runCatching {
+        android.provider.Settings.Global.getInt(context.contentResolver, "device_demo_mode", 0) != 0 ||
+            (android.os.Build.VERSION.SDK_INT >= 25 && context.getSystemService(android.os.UserManager::class.java)?.isDemoUser == true) ||
+            android.provider.Settings.Global.getInt(context.contentResolver, "retail_mode", 0) != 0
+    }.getOrDefault(false)
+
+    /** Debug je zabranjen politikom uredjaja (npr. retail / MDM): ADB se ne moze ukljuciti. */
+    fun isDebugBlocked(context: Context): Boolean = runCatching {
+        context.getSystemService(android.os.UserManager::class.java)?.hasUserRestriction("no_debugging_features") == true
+    }.getOrDefault(false)
+
 
     /** Paketi drugih launchera koji imaju ukljucen servis pristupacnosti. */
     fun otherLauncherServices(context: Context): List<String> {
