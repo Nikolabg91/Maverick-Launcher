@@ -473,3 +473,5 @@ tools/                        screenshot stitching, TV restore script
 ## License
 
 Maverick System (the launcher and Maverick Remote) was created by [Nikolabg91](https://github.com/Nikolabg91) and is released under the [MIT License](LICENSE). You are free to use, modify and share it, as long as the copyright notice naming the original author is kept.
+
+If you use, fork or redistribute it, please credit **Nikolabg91** as the original creator (for example *"Based on Maverick System by Nikolabg91"* with a link to this repository) in your README, about screen or credits. This is attribution only: no payment is required. See [NOTICE](NOTICE).
