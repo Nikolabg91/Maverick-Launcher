@@ -58,8 +58,10 @@ fun SettingsScreen(state: LauncherUiState, actions: LauncherActions, focusEnable
         SectionHeader(
             screen = Screen.SETTINGS,
             trailing = {
-                LiveClock()
+                // isti raspored kao na pocetnom ekranu: ikone stanja, pa sat skroz desno
                 StatusIcons(state.network, state.bluetooth, state.activeProfile?.name, state.battery)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(18.dp))
+                LiveClock()
             },
         )
         Box(Modifier.fillMaxSize().padding(bottom = 78.dp), contentAlignment = Alignment.Center) {

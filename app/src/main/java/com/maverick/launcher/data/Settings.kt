@@ -215,9 +215,42 @@ class SettingsRepository private constructor(context: Context) {
         }
     }.getOrDefault(emptyList())
 
-    private fun readSettings(id: String): LauncherSettings = runCatching {
+    private fun readSettings(id: String): LauncherSettings {
         // Stara verzija je imala jedan kljuc "settings" (prenosi se u podrazumevani profil).
         val raw = prefs.getString(KEY_SETTINGS + id, null) ?: (if (id == DEFAULT_ID) prefs.getString(LEGACY_KEY, null) else null)
+        return SettingsJson.parseSettings(raw)
+    }
+
+    private fun writeSettings(s: LauncherSettings) = SettingsJson.settingsJson(s)
+
+    private fun readDevice(): DeviceState = SettingsJson.parseDevice(prefs.getString(KEY_DEVICE, null) ?: prefs.getString(LEGACY_KEY, null))
+
+    private fun writeDevice(d: DeviceState) = SettingsJson.deviceJson(d)
+
+    companion object {
+        const val DEFAULT_ID = "default"
+        private const val LEGACY_KEY = "settings"
+        private const val KEY_SETTINGS = "settings_"
+        private const val KEY_DEVICE = "device"
+        private const val KEY_PROFILES = "profiles"
+        private const val KEY_ACTIVE = "active_profile"
+
+        fun hashPin(pin: String): String =
+            MessageDigest.getInstance("SHA-256").digest("maverick:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
+
+        @Volatile private var instance: SettingsRepository? = null
+
+        fun get(context: Context): SettingsRepository =
+            instance ?: synchronized(this) {
+                instance ?: SettingsRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+/** Podesavanja <-> JSON (SharedPreferences). Odvojeno od repozitorijuma da bi se testiralo bez uredjaja. */
+internal object SettingsJson {
+    /** null / pokvaren JSON = podrazumevana podesavanja; nepoznate vrednosti = podrazumevane. */
+    fun parseSettings(raw: String?): LauncherSettings = runCatching {
         val o = JSONObject(raw ?: return LauncherSettings())
         val d = o.optJSONObject("dock") ?: JSONObject()
         val st = o.optJSONObject("status") ?: JSONObject()
@@ -261,7 +294,7 @@ class SettingsRepository private constructor(context: Context) {
         )
     }.getOrDefault(LauncherSettings())
 
-    private fun writeSettings(s: LauncherSettings) = JSONObject().apply {
+    fun settingsJson(s: LauncherSettings): JSONObject = JSONObject().apply {
         put("language", s.language.name)
         put("dock", JSONObject().apply {
             put("mode", s.dock.mode.name)
@@ -292,8 +325,8 @@ class SettingsRepository private constructor(context: Context) {
         put("autoOptimize", s.autoOptimize)
     }
 
-    private fun readDevice(): DeviceState = runCatching {
-        val o = JSONObject(prefs.getString(KEY_DEVICE, null) ?: prefs.getString(LEGACY_KEY, null) ?: return DeviceState())
+    fun parseDevice(raw: String?): DeviceState = runCatching {
+        val o = JSONObject(raw ?: return DeviceState())
         DeviceState(
             previousHome = o.optString("previousHome").ifBlank { null },
             previousAccessibility = if (o.has("previousAccessibility")) o.optString("previousAccessibility") else null,
@@ -308,7 +341,7 @@ class SettingsRepository private constructor(context: Context) {
         )
     }.getOrDefault(DeviceState())
 
-    private fun writeDevice(d: DeviceState) = JSONObject().apply {
+    fun deviceJson(d: DeviceState): JSONObject = JSONObject().apply {
         put("previousHome", d.previousHome ?: "")
         d.previousAccessibility?.let { put("previousAccessibility", it) }
         put("disabledByUs", JSONArray(d.disabledByUs.toList()))
@@ -319,25 +352,6 @@ class SettingsRepository private constructor(context: Context) {
         put("setupPromptShown", d.setupPromptShown)
         put("pinHash", d.pinHash ?: "")
         put("lockedApps", JSONArray(d.lockedApps.toList()))
-    }
-
-    companion object {
-        const val DEFAULT_ID = "default"
-        private const val LEGACY_KEY = "settings"
-        private const val KEY_SETTINGS = "settings_"
-        private const val KEY_DEVICE = "device"
-        private const val KEY_PROFILES = "profiles"
-        private const val KEY_ACTIVE = "active_profile"
-
-        fun hashPin(pin: String): String =
-            MessageDigest.getInstance("SHA-256").digest("maverick:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
-
-        @Volatile private var instance: SettingsRepository? = null
-
-        fun get(context: Context): SettingsRepository =
-            instance ?: synchronized(this) {
-                instance ?: SettingsRepository(context.applicationContext).also { instance = it }
-            }
     }
 }
 

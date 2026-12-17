@@ -602,15 +602,18 @@ private fun NeonSection(item: HomeItem, requester: FocusRequester, focusEnabled:
     }
 }
 
-/** Ekvilajzer ispod fokusirane ikonice (crta se samo dok je fokus, jedna animirana vrednost). */
+/**
+ * Ekvilajzer ispod fokusirane ikonice: posle fokusa se talasa ~4 s i usporeno stane
+ * (ne crta 60 fps satima dok TV miruje na pocetnom ekranu).
+ */
 @Composable
 private fun NeonWave(color: Color, on: Boolean, modifier: Modifier = Modifier) {
     val box = modifier.size(96.dp, 14.dp)
     if (!on) { Spacer(box); return }
     val inspection = LocalInspectionMode.current
-    val phase = if (inspection) remember { mutableFloatStateOf(0.3f) } else {
-        val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
-        tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1100, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
+    val phase = remember { androidx.compose.animation.core.Animatable(if (inspection) 0.3f else 0f) }
+    if (!inspection) LaunchedEffect(Unit) {
+        phase.animateTo(WAVE_CYCLES + 0.3f, tween(WAVE_MS, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
     }
     Box(
         box.drawBehind {
@@ -629,3 +632,6 @@ private fun NeonWave(color: Color, on: Boolean, modifier: Modifier = Modifier) {
         },
     )
 }
+
+private const val WAVE_CYCLES = 4f
+private const val WAVE_MS = 4400

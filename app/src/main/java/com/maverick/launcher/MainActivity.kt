@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(viewModel.searchQuery, viewModel.searchResults, viewModel.searching) { q, r, busy -> Triple(q, r, busy) }
                 .debounce(150)
-                .collect { (q, results, busy) -> com.maverick.launcher.remote.RemoteServer.publishResults(remoteResultsJson(q, results, busy)) }
+                .collect { (q, results, busy) -> com.maverick.launcher.remote.RemoteServer.publishResults(com.maverick.launcher.remote.remoteResultsJson(q, results, busy)) }
         }
 
         setContent {
@@ -315,23 +315,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    /** Rezultati za telefon: kljuc, naslov, podnaslov (godina · zanr/opis), izvor, slika. */
-    private fun remoteResultsJson(query: String, results: List<com.maverick.launcher.data.SearchResult>, busy: Boolean): String {
-        val items = org.json.JSONArray()
-        results.take(40).forEach { r ->
-            val sub = listOfNotNull(r.item.year?.toString(), r.item.subtitle ?: r.item.genre).joinToString(" · ")
-            items.put(
-                org.json.JSONObject()
-                    .put("k", "${r.item.id}-${r.source.id}")
-                    .put("t", r.item.title)
-                    .put("s", sub)
-                    .put("b", r.source.name)
-                    .put("i", r.item.imageUrl ?: ""),
-            )
-        }
-        return org.json.JSONObject().put("q", query).put("busy", busy).put("items", items).toString()
     }
 
     /** true dok je launcher sakriven iza druge aplikacije (onStop -> onStart). */

@@ -46,8 +46,8 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.6.0.apk`](releases/Maverick-Launcher-v0.6.0.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
-| [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
+| [`Maverick-Launcher-v0.6.1.apk`](releases/Maverick-Launcher-v0.6.1.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Remote-v0.6.1.apk`](releases/Maverick-Remote-v0.6.1.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
 
@@ -55,7 +55,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.6.0.apk
+adb install -r Maverick-Launcher-v0.6.1.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.
@@ -138,7 +138,7 @@ When something needs ADB and it isn't allowed, the screen says so.
   - **Bubbles**: organic glass bubbles that wobble like jelly when they get focus.
   - **Slide bar**: one glass bar with a liquid indicator that follows focus.
   - **Big bubble**: one bubble across all sections that swells into a circle on the selected one.
-  - **Neon**: cyber style with chamfered gunmetal panels, neon corner brackets and line icons that flicker on when focused, a neon dock with pointed ends that opens from the centre, and its own grid background.
+  - **Neon**: cyber style with chamfered gunmetal panels, neon corner brackets and line icons that flicker on when focused (the equalizer under the focused icon plays for a few seconds, then rests, so an idle TV doesn't keep redrawing), a neon dock with pointed ends that opens from the centre, and its own grid background.
 - Sections:
   - **TV** opens your TV app (chosen on first use).
   - **Cinema** opens movies, series and YouTube.
@@ -165,7 +165,7 @@ Three tabs: **Movies / Series / Tube**, plus search.
 
 ### Search
 Searches the Stremio catalog (Cinemeta), app channels, Netflix and YouTube (SmartTube) at the same time.
-- Results show the source app.
+- Results show the source app. A title offered by several apps is one row: OK opens it in the first app, or move right to pick another app from the chips at the end of the row.
 - *Search on YouTube* hands the query to your YouTube app.
 - Which apps are searched is set in Settings → Apps.
 
@@ -369,6 +369,7 @@ Both apps are signed with the same key across versions, so updates install over 
   - [radio-browser.info](https://www.radio-browser.info): radio stations;
   - YouTube's public web data: related videos;
   - [Open-Meteo](https://open-meteo.com): weather;
+  - [ipwho.is](https://ipwho.is) (backup: [ipapi.co](https://ipapi.co)): the approximate town of the TV from its public IP address, for the weather. Checked at most once a day and kept on the TV; there is no default town, so without it the weather is simply not shown;
   - the Android TV provider on the device: Watch Next and app channels.
 - Stremio sign-in is optional and only used to read your *Continue watching* list.
 - The phone remote talks only to the TV on your local network.
@@ -429,7 +430,10 @@ Both apps are signed with the same key across versions, so updates install over 
 ./gradlew assembleRelease --no-daemon            # launcher → app/build/outputs/apk/release/app-release.apk
 ./gradlew :remote:assembleRelease --no-daemon    # remote   → remote/build/outputs/apk/release/remote-release.apk
 ./gradlew installDebug --no-daemon               # debug build onto a connected TV
+./gradlew :app:testDebugUnitTest --no-daemon     # unit tests (settings, phone protocol, search, ...) + screenshot checks
 ```
+
+The release includes a **baseline profile** (`app/src/main/baseline-prof.txt`): Android compiles the launcher's code ahead of time after install, so the first start and the first screen changes don't wait for the JIT. Many TV boxes never run Android's idle maintenance that applies it, so about 90 s after the first start of each version Maverick asks for the compilation itself over local ADB (`cmd package compile -m speed-profile`; without ADB it is left to Android). After adding classes, regenerate it with `python3 tools/gen_baseline_profile.py` (after a release build) and build again.
 
 ### Screenshots without an emulator
 The screenshots come from [Paparazzi](https://github.com/cashapp/paparazzi), which renders on the JVM. Each TV screen is rendered as 4 tiles and stitched together.

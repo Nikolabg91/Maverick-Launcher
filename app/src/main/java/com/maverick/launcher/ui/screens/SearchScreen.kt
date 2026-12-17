@@ -77,6 +77,7 @@ fun SearchScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled:
     val strings = LocalStrings.current
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
+    val groups = remember(state.searchResults) { groupResults(state.searchResults) }
     RestoreFocus(field, focusEnabled)
     LaunchedEffect(state.searchGo) {
         if (state.searchGo == 0) return@LaunchedEffect
@@ -105,15 +106,15 @@ fun SearchScreen(state: LauncherUiState, actions: LauncherActions, focusEnabled:
                         // "Nema rezultata" tek kad se pretraga zavrsi.
                         state.searching -> strings.searching
                         state.searchResults.isEmpty() -> strings.noResults(state.searchQuery)
-                        else -> strings.results(state.searchResults.size)
+                        else -> strings.results(groups.size)
                     },
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 13.sp,
                     letterSpacing = 1.sp,
                 )
             }
-            itemsIndexed(state.searchResults, key = { _, it -> "${it.item.id}-${it.source.id}" }) { i, result ->
-                SearchResultRow(result, focusEnabled, if (i == 0) Modifier.focusRequester(firstResult) else Modifier) { actions.openContent(result.item, result.source) }
+            itemsIndexed(groups, key = { _, g -> g.key }) { i, group ->
+                SearchResultRow(group, focusEnabled, if (i == 0) Modifier.focusRequester(firstResult) else Modifier) { r -> actions.openContent(r.item, r.source) }
             }
         }
     }
@@ -167,73 +168,125 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, requester: Foc
     }
 }
 
+/** Isti naslov sa vise servisa = jedan red; servisi su cipovi desno (prvi = OK na redu). */
+internal data class ResultGroup(val key: String, val results: List<SearchResult>) {
+    val item get() = results.first().item
+}
+
+/** Grupise po naslovu + godini + tipu, redosled po prvom pojavljivanju; "trazi na YouTube-u" ostaje sam. */
+internal fun groupResults(results: List<SearchResult>): List<ResultGroup> =
+    results.groupBy { r ->
+        if (r.item.id == YOUTUBE_SEARCH_ID) "yt:${r.source.id}"
+        else "${r.item.title.trim().lowercase()}|${r.item.year ?: ""}|${r.item.type}"
+    }.map { (key, list) -> ResultGroup(key, list.distinctBy { it.source.id }) }
+
 @Composable
-private fun SearchResultRow(result: SearchResult, focusEnabled: Boolean, extra: Modifier = Modifier, onClick: () -> Unit) {
+private fun SearchResultRow(group: ResultGroup, focusEnabled: Boolean, extra: Modifier = Modifier, onOpen: (SearchResult) -> Unit) {
     val strings = LocalStrings.current
-    val isYoutubeSearch = result.item.id == YOUTUBE_SEARCH_ID
+    val item = group.item
+    val isYoutubeSearch = item.id == YOUTUBE_SEARCH_ID
+    val multi = group.results.size > 1
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.02f else 1f, label = "row")
+    var anyFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (anyFocused) 1.02f else 1f, label = "row")
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier = extra
+        modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .focusProperties { canFocus = focusEnabled }
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .background(Color.White.copy(alpha = if (focused) 0.13f else 0.05f), shape)
-            .border(if (focused) 2.dp else 1.dp, Color.White.copy(alpha = if (focused) 0.8f else 0.12f), shape)
+            .onFocusChanged { anyFocused = it.hasFocus }
+            .background(Color.White.copy(alpha = if (anyFocused) 0.13f else 0.05f), shape)
+            .border(if (focused) 2.dp else 1.dp, Color.White.copy(alpha = if (focused) 0.8f else if (anyFocused) 0.3f else 0.12f), shape)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(width = 112.dp, height = 63.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .drawBehind { drawArtwork(result.item) },
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = extra
+                .weight(1f)
+                .focusProperties { canFocus = focusEnabled }
+                .onFocusChanged { focused = it.isFocused }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onOpen(group.results.first()) },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(result.item, Modifier.matchParentSize())
-            if (isYoutubeSearch) Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(28.dp))
-        }
-        Spacer(Modifier.width(18.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = if (isYoutubeSearch) strings.searchOnYoutube(result.item.title) else result.item.title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Box(
+                Modifier
+                    .size(width = 112.dp, height = 63.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .drawBehind { drawArtwork(item) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Artwork(item, Modifier.matchParentSize())
+                if (isYoutubeSearch) Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = if (isYoutubeSearch) strings.searchOnYoutube(item.title) else item.title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOfNotNull(itemLabel(item, strings), item.year?.toString(), item.subtitle?.takeIf { it.length < 30 })
+                        .joinToString(" • "),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                )
+            }
+            OriginBadge(item.origin, small = true)
+            Spacer(Modifier.width(28.dp))
+            Box(
+                Modifier
+                    .width(1.dp)
+                    .height(36.dp)
+                    .background(Color.White.copy(alpha = 0.15f)),
             )
-            Text(
-                text = listOfNotNull(itemLabel(result.item, strings), result.item.year?.toString(), result.item.subtitle?.takeIf { it.length < 30 })
-                    .joinToString(" • "),
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 13.sp,
-                maxLines = 1,
-            )
+            if (!multi) {
+                Text(
+                    text = group.results.first().source.name,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.width(150.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+            }
         }
-        OriginBadge(result.item.origin, small = true)
-        Spacer(Modifier.width(28.dp))
-        Box(
-            Modifier
-                .width(1.dp)
-                .height(36.dp)
-                .background(Color.White.copy(alpha = 0.15f)),
-        )
-        Text(
-            text = result.source.name,
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(150.dp),
-        )
-        Spacer(Modifier.width(10.dp))
+        if (multi) {
+            Spacer(Modifier.width(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                group.results.forEach { r -> SourceChip(r.source.name, focusEnabled) { onOpen(r) } }
+            }
+            Spacer(Modifier.width(6.dp))
+        }
     }
+}
+
+/** Servis u redu pretrage (kad isti naslov ima vise servisa). */
+@Composable
+private fun SourceChip(name: String, focusEnabled: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Text(
+        text = name,
+        color = if (focused) Color(0xFF15161A) else Color.White,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        maxLines = 1,
+        modifier = Modifier
+            .focusProperties { canFocus = focusEnabled }
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .background(Color.White.copy(alpha = if (focused) 0.92f else 0.08f), shape)
+            .border(1.dp, Color.White.copy(alpha = if (focused) 0.9f else 0.2f), shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }

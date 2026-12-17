@@ -113,14 +113,15 @@ fun GeneralSettingsScreen(state: LauncherUiState, actions: LauncherActions, focu
             }
             item {
                 ActionRow(s.stockLauncher, s.stockLauncherDesc) {
+                    // stanje pa dugmad (kao ostali redovi), da dugmad ne "lebde" iznad naslova
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Choice(s.stockStart, false, focusEnabled) { actions.setStockLauncher(true) }
-                            Choice(s.stockRemove, false, focusEnabled) { actions.setStockLauncher(false) }
-                        }
                         if (sys.stockLaunchers.isEmpty()) Hint(s.stockNone)
                         sys.stockLaunchers.forEach { st ->
                             StatusText(st.enabled, "${st.label}: ${if (st.enabled) s.stockActive else s.stockDisabled}")
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Choice(s.stockStart, false, focusEnabled) { actions.setStockLauncher(true) }
+                            Choice(s.stockRemove, false, focusEnabled) { actions.setStockLauncher(false) }
                         }
                     }
                 }

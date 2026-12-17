@@ -141,9 +141,13 @@ object RemoteServer {
 
     fun payload(s: RemoteState = _state.value): String? {
         val host = s.host ?: return null
+        return connectUri(host, s.port, token, deviceName, s.wifiName)
+    }
+
+    /** Sadrzaj QR koda; telefon ga cita sa Uri.getQueryParameter (ime TV-a i Wi-Fi su URL-enkodovani). */
+    fun connectUri(host: String, port: Int, token: String, name: String, wifi: String?): String {
         fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
-        return "maverick://connect?h=$host&p=${s.port}&k=$token&n=${enc(deviceName)}" +
-            (s.wifiName?.let { "&w=${enc(it)}" } ?: "")
+        return "maverick://connect?h=$host&p=$port&k=$token&n=${enc(name)}" + (wifi?.let { "&w=${enc(it)}" } ?: "")
     }
 
     private fun localIp(): String? = runCatching {

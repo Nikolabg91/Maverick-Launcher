@@ -18,6 +18,8 @@ class MaverickApp : Application(), ImageLoaderFactory {
         com.maverick.launcher.data.LauncherGuard.start(this)
         // Izlaz zvuka (HDMI/analogni) se postavlja pri svakom pokretanju, bez posebne aplikacije.
         com.maverick.launcher.data.AudioControl.startBoot(this)
+        // Jednom po verziji: unapred preveden kod (baseline profil) i na TV-ima gde Android to sam ne uradi.
+        com.maverick.launcher.data.AotCompile.start(this)
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

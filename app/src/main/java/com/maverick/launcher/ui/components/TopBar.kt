@@ -301,7 +301,7 @@ fun HomeTopBar(
             .padding(start = 48.dp, end = 48.dp, top = 27.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (show.weather || show.location) {
+        if (show.weather || (show.location && !weather?.city.isNullOrBlank())) {
             WeatherPill(weather, show.weather, show.location)
             Spacer(Modifier.width(14.dp))
         }
@@ -347,8 +347,10 @@ private fun WeatherPill(weather: Weather?, showWeather: Boolean, showLocation: B
                 color = Color.White,
             )
         }
-        if (showLocation) Text(
-            text = (if (showWeather) "// " else "") + (weather?.city ?: "Beograd"),
+        // mesto samo kad je poznato (po IP adresi); nema podrazumevanog grada
+        val city = weather?.city?.takeIf { it.isNotBlank() }
+        if (showLocation && city != null) Text(
+            text = (if (showWeather) "// " else "") + city,
             style = MaterialTheme.typography.titleSmall,
             color = Color.White.copy(alpha = 0.6f),
         )

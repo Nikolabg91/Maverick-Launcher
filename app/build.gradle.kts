@@ -13,8 +13,8 @@ android {
         applicationId = "com.maverick.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.6.0"
+        versionCode = 11
+        versionName = "0.6.1"
     }
 
     buildTypes {
@@ -60,4 +60,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    // pravi org.json u JVM testovima (android.jar ima samo prazne metode)
+    testImplementation(libs.org.json)
 }

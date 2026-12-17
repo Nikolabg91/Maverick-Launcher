@@ -217,7 +217,7 @@ data class Strings(
             youtubeApp = "Aplikacija za YouTube", youtubeAppDesc = "Kartica Tube u Bioskopu, pretraga i video snimci otvaraju se u ovoj aplikaciji.",
             opensIn = "Otvara se u", autoSmartTube = "SmartTube (automatski)", searching = "Tražim…",
             homeLayout = "Početni ekran", layoutBubbles = "Mehurići", layoutSlider = "Klizna traka", layoutBlob = "Veliki mehur",
-            layoutDesc = "Tema celog launchera: mehurići sa drhtanjem, klizna staklena traka, staklene pločice ili jedan veliki mehur koji se nadima na izboru.",
+            layoutDesc = "Tema celog launchera: mehurići sa drhtanjem, klizna staklena traka, jedan veliki mehur koji se nadima na izboru ili Neon (uglaste ploče sa neonskim svetlom).",
             otherServices = "Servisi drugih launchera", otherServicesDesc = "Pristupačnost drugih launchera ih vraća na ekran. Isključi ih ovde (pamti se za vraćanje).", otherServicesNone = "Nijedan nije uključen", disable = "Isključi",
         )
 
@@ -323,7 +323,7 @@ data class Strings(
             youtubeApp = "YouTube app", youtubeAppDesc = "The Cinema Tube tab, search and videos open in this app.",
             opensIn = "Opens in", autoSmartTube = "SmartTube (automatic)", searching = "Searching…",
             homeLayout = "Home screen", layoutBubbles = "Bubbles", layoutSlider = "Slide bar", layoutBlob = "Big bubble",
-            layoutDesc = "Theme of the whole launcher: wobbling bubbles, a sliding glass bar, glass tiles or one big bubble that swells at the selection.",
+            layoutDesc = "Theme of the whole launcher: wobbling bubbles, a sliding glass bar, one big bubble that swells at the selection, or Neon (chamfered panels with neon light).",
             otherServices = "Other launchers' services", otherServicesDesc = "Other launchers' accessibility services bring them back on screen. Turn them off here (remembered for restore).", otherServicesNone = "None enabled", disable = "Turn off",
             englishDate = true,
         )

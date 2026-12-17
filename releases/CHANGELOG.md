@@ -2,6 +2,30 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## Launcher v0.6.1 – 2026-12-17
+
+Faster, lighter on an idle TV, and a tidier search.
+
+### Downloads
+- `Maverick-Launcher-v0.6.1.apk` – TV launcher (Android 8.0+)
+- The phone remote is unchanged: `Maverick-Remote-v0.6.1.apk`
+
+Installed launchers offer this version by themselves.
+
+### Launcher
+- **Faster start**: the APK carries a baseline profile for all of the launcher's code. Many TV boxes never apply it by themselves, so about 90 s after the first start of a new version Maverick asks Android to compile it ahead of time over local ADB (without ADB it is left to Android). The first start and the first screen changes no longer wait for the JIT.
+- **Search**: a title offered by several apps is one row instead of one row per app. OK opens it in the first app; move right to pick another app from the chips at the end of the row.
+- **Weather for your town**: the town is found from the TV's public IP address (ipwho.is, backup ipapi.co), checked at most once a day. There is no default town any more; without one, the town is simply not shown.
+- **Neon theme**: the equalizer under the focused icon plays for about 4 s and then rests, so an idle TV doesn't keep redrawing 60 times a second.
+- **Settings**: the clock is at the far right of the top bar, as on the home screen.
+- **Settings → General → Launcher**: the *Start / Remove* buttons sit under the stock launcher's status instead of floating above its title.
+- **Settings → Appearance → Home screen**: the description lists the current themes (it still mentioned the removed glass tiles and not Neon).
+- Back goes through Android's predictive back system (no visible change on a TV; removes a system warning and is ready for newer Android versions).
+
+### For developers
+- Unit tests for saved settings (round trip, old and broken data), the phone protocol (QR code, search results), app channel parsing, search grouping and the weather location.
+- `tools/gen_baseline_profile.py` regenerates the baseline profile; `tools/stitch_screenshots.py` no longer overwrites newer phone-remote screenshots with old snapshots.
+
 ## Launcher v0.6.0 – 2026-12-17
 
 A new theme for the TV launcher: **Neon**.

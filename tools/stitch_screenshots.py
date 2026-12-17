@@ -59,6 +59,16 @@ for f in SRC.glob("*_ScreenshotTest_*_r?c?.png"):
 if not tiles:
     sys.exit(f"No tiles in {SRC}")
 
+def save(img, out):
+    """Writes only when the picture changed (no git churn from re-encoding the same pixels)."""
+    if out.exists():
+        old = Image.open(out).convert("RGB")
+        if old.size == img.size and old.tobytes() == img.tobytes():
+            return False
+    img.save(out)
+    return True
+
+
 OUT.mkdir(exist_ok=True)
 for test, parts in sorted(tiles.items()):
     w, h = Image.open(parts[(0, 0)]).size
@@ -66,13 +76,16 @@ for test, parts in sorted(tiles.items()):
     for (r, c), path in parts.items():
         canvas.paste(Image.open(path).convert("RGB"), (c * w, r * h))
     out = OUT / f"{NAMES.get(test, test)}.png"
-    canvas.save(out)
-    print(out.relative_to(ROOT), canvas.size)
+    if save(canvas, out):
+        print(out.relative_to(ROOT), canvas.size)
 
 # Phone remote (Paparazzi in module :remote, one image per screen).
 REMOTE = ROOT / "remote/src/test/snapshots/images"
 for test, name in {"remote": "29_remote", "subSections": "30_remote_sections", "results": "31_remote_search", "remoteSerbian": "32_remote_serbian"}.items():
     src = REMOTE / f"com.maverick.remote_RemoteShots_{test}.png"
-    if src.exists():
-        Image.open(src).convert("RGB").save(OUT / f"{name}.png")
-        print((OUT / f"{name}.png").relative_to(ROOT))
+    out = OUT / f"{name}.png"
+    # Only a fresh render (newer than the published picture); otherwise an old snapshot left from
+    # an earlier :remote run would overwrite a newer screenshot when only the launcher was rendered.
+    if src.exists() and (not out.exists() or src.stat().st_mtime > out.stat().st_mtime):
+        if save(Image.open(src).convert("RGB"), out):
+            print(out.relative_to(ROOT))

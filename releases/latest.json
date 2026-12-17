@@ -1,11 +1,11 @@
 {
   "launcher": {
-    "versionCode": 10,
-    "versionName": "0.6.0",
-    "apk": "Maverick-Launcher-v0.6.0.apk",
+    "versionCode": 11,
+    "versionName": "0.6.1",
+    "apk": "Maverick-Launcher-v0.6.1.apk",
     "notes": {
-      "sr": "Nova tema Neon (Podešavanja → Izgled → Početni ekran → Neon): zakošeni metalni paneli sa neonskim uglovima i ikonama, neonska traka koja se otvara iz centra i Cyber neon pozadina. Animacije su brze i oštre.",
-      "en": "New Neon theme (Settings → Appearance → Home screen → Neon): chamfered metal panels with neon corners and icons, a neon dock that opens from the centre and a Cyber neon background. Animations are quick and crisp."
+      "sr": "Brži start (unapred preveden kod), pretraga prikazuje jedan red po naslovu sa servisima desno, vremenska prognoza za tvoje mesto (po IP adresi), Neon tema ne troši grafiku dok TV miruje, sat u podešavanjima skroz desno.",
+      "en": "Faster start (ahead-of-time compiled code), search shows one row per title with its services on the right, weather for your town (by IP address), the Neon theme no longer redraws on an idle TV, settings clock at the far right."
     }
   },
   "remote": {

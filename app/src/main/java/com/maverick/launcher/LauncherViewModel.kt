@@ -73,7 +73,7 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
     private val settingsRepository = SettingsRepository.get(app)
     private val iconPackRepository = IconPackRepository(app)
     private val appRepository = AppRepository(app, iconPackRepository)
-    private val weatherRepository = WeatherRepository()
+    private val weatherRepository = WeatherRepository(app)
     private val statusRepository = SystemStatusRepository(app)
     private val contentRepository: ContentRepository = RealContentRepository(app)
     private val adb = LocalAdb.get(app)
