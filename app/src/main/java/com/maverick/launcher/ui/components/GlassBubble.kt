@@ -73,6 +73,10 @@ fun GlassBubble(
     wobbleDelayMs: Long = 110,
     /** Javlja trenutnu skalu (za tacan oblik tecnosti oko mehura). */
     onScale: ((Float) -> Unit)? = null,
+    /** Tema Neon: umesto panela samo neonski krug pri fokusu (stavke trake). */
+    neonRing: Boolean = false,
+    /** Tema Neon: boja kruga / levog ugla. */
+    neonColor: Color = Neon.Cyan,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val inspection = LocalInspectionMode.current
@@ -86,10 +90,15 @@ fun GlassBubble(
     var longFired by remember { mutableStateOf(false) }
     val wobbleTime = remember { mutableFloatStateOf(0f) }
     val wobbleAmp = remember { mutableFloatStateOf(0f) }
-    val highlight by animateFloatAsState(if (focused || (inspection && previewHighlight)) 1f else 0f, tween(450), label = "highlight")
+    val neon = style == com.maverick.launcher.data.HomeLayout.NEON
+    val on = focused || (inspection && previewHighlight)
+    val highlight by animateFloatAsState(if (on) 1f else 0f, tween(if (neon) 140 else 450), label = "highlight")
+    // Neon: brzo i ostro (bez opruge), paljenje sa treptajem.
+    val ignite by rememberNeonIgnite(on && neon)
+    val neonPaths = remember { NeonPaths() }
     val scale by animateFloatAsState(
-        if (focused || (inspection && previewHighlight)) focusedScale else 1f,
-        spring(dampingRatio = 0.45f, stiffness = 260f),
+        if (on) focusedScale else 1f,
+        if (neon) tween(140, easing = androidx.compose.animation.core.FastOutSlowInEasing) else spring(dampingRatio = 0.45f, stiffness = 260f),
         label = "scale",
     )
 
@@ -170,6 +179,16 @@ fun GlassBubble(
                     // Klizna traka: glatka pilula / krug, bez drhtanja.
                     com.maverick.launcher.data.HomeLayout.SLIDER ->
                         drawGlass(outline.stadium(c.x, c.y, rx, ry), c.x, c.y, rx, ry, tint, h)
+                    com.maverick.launcher.data.HomeLayout.NEON -> if (neonRing) {
+                        if (h > 0.003f) {
+                            val rr = min(size.width, size.height) / 2f
+                            drawCircle(Brush.radialGradient(listOf(neonColor.copy(alpha = 0.16f * h), Color.Transparent), c, rr), rr, c)
+                            neonCircle(c, rr - 1.5f * density, neonColor, ignite, 2f * density)
+                        }
+                    } else {
+                        val ch = (min(size.width, size.height) * 0.22f).coerceIn(7f * density, 26f * density)
+                        drawNeonPanel(neonPaths, size, ch, ignite, left = neonColor, strokeWidth = (if (min(size.width, size.height) < 70f * density) 1.6f else 2.2f) * density)
+                    }
                 }
                 if (droplets && h > 0.01f) drawDroplets(c, r, dropletAngles, h)
             },

@@ -184,6 +184,16 @@ class ScreenshotTest {
     fun dockSwirl() = shot(base.copy(dockVisible = true, settings = LauncherSettings(language = Language.EN, dock = com.maverick.launcher.data.DockSettings(animation = com.maverick.launcher.data.DockAnimation.SWIRL))), preview = 0.4f)
 
     @Test
+    fun homeNeon() = shot(base.copy(settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.NEON, gradient = GradientPreset.CYBER)))
+
+    @Test
+    fun dockNeon() = shot(base.copy(dockVisible = true, settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.NEON, gradient = GradientPreset.CYBER,
+        dock = com.maverick.launcher.data.DockSettings(buttons = setOf(com.maverick.launcher.data.DockButton.ALL_APPS, com.maverick.launcher.data.DockButton.CINEMA, com.maverick.launcher.data.DockButton.MUSIC, com.maverick.launcher.data.DockButton.SETTINGS)))))
+
+    @Test
+    fun settingsNeon() = shot(base.copy(screen = Screen.SETTINGS, settings = LauncherSettings(language = Language.EN, homeLayout = com.maverick.launcher.data.HomeLayout.NEON, gradient = GradientPreset.CYBER)))
+
+    @Test
     fun remoteQr() = shot(base.copy(showRemoteQr = true))
 
     @Test

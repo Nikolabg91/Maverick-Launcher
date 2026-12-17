@@ -33,7 +33,8 @@ enum class DockMode { ON_DEMAND, ALWAYS }
 enum class DockButton { HOME, CINEMA, MUSIC, SETTINGS, OPTIMIZE, ALL_APPS }
 
 /** Izgled pocetnog ekrana. */
-enum class HomeLayout { BUBBLES, SLIDER, BLOB }
+/** NEON = tema "cyber neon": zakoseni paneli, neonski uglovi, neonska traka. */
+enum class HomeLayout { BUBBLES, SLIDER, BLOB, NEON }
 
 /** Animacija otvaranja trake: balon (naduvavanje) ili vrtlog (portal iz strelice). */
 enum class DockAnimation { INFLATE, SWIRL }
@@ -63,6 +64,8 @@ enum class GradientPreset(val top: Long, val bottom: Long) {
     FOREST(0xFF15211C, 0xFF09100D),
     EMBER(0xFF2A1A16, 0xFF110B0A),
     OCEAN(0xFF0E2C36, 0xFF061118),
+    /** Uz temu Neon: grafit sa blagom mrezom i cyan/magenta sjajem. */
+    CYBER(0xFF1E2126, 0xFF0B0C0E),
 }
 
 /** Sta se vidi u gornjoj traci. */

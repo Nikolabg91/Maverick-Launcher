@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.animation.core.animateFloat
+import com.maverick.launcher.ui.components.drawNeonPanel
+import com.maverick.launcher.ui.components.neonCircle
 import com.maverick.launcher.ui.components.FitText
 import com.maverick.launcher.ui.components.BlobGeometry
 import com.maverick.launcher.ui.components.OutlineBuilder
@@ -126,8 +130,10 @@ fun HomeScreen(
     )
     val onBubbleFocused = { i: Int -> FocusMemory[Screen.HOME.name] = null; onFocusedIndex(i) }
 
+    var topBarHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         HomeTopBar(
+            modifier = Modifier.onSizeChanged { topBarHeight = it.height },
             weather = state.weather, network = state.network, bluetooth = state.bluetooth,
             profileName = state.activeProfile?.name, battery = state.battery,
             trailing = {
@@ -140,6 +146,7 @@ fun HomeScreen(
             HomeLayout.BUBBLES -> 58.dp to 0.9f
             HomeLayout.SLIDER -> 78.dp to 0.86f
             HomeLayout.BLOB -> 76.dp to 0.86f
+            HomeLayout.NEON -> 64.dp to 0.88f
         }
         val open by animateFloatAsState(if (dockOpen) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 300f), label = "lift")
         val lift = liftTo * open
@@ -156,6 +163,10 @@ fun HomeScreen(
                 HomeLayout.BUBBLES -> Bubbles(items, requesters, index, focusEnabled, onBubbleFocused)
                 HomeLayout.SLIDER -> SlideBar(items, requesters, index, focusEnabled, onBubbleFocused)
                 HomeLayout.BLOB -> BigBubble(items, requesters, index, focusEnabled, onBubbleFocused)
+                // Centrirano na ekran (ne samo na prostor ispod gornje trake).
+                HomeLayout.NEON -> Box(Modifier.padding(bottom = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeight.toDp() })) {
+                    NeonMenu(items, requesters, index, focusEnabled, onBubbleFocused)
+                }
             }
         }
     }
@@ -495,4 +506,126 @@ private fun BigBubble(items: List<HomeItem>, requesters: List<FocusRequester>, i
             Text(hint, color = Color.White.copy(alpha = 0.55f), fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp).height(22.dp))
         }
     }
+}
+
+/** Neon boje sekcija: levi ugao / ikonica, desni ugao. */
+private fun neonColors(key: String): Pair<Color, Color> = when (key) {
+    "tv" -> com.maverick.launcher.ui.components.Neon.Cyan to com.maverick.launcher.ui.components.Neon.Blue
+    "media" -> com.maverick.launcher.ui.components.Neon.Orange to com.maverick.launcher.ui.components.Neon.Magenta
+    else -> com.maverick.launcher.ui.components.Neon.Pink to com.maverick.launcher.ui.components.Neon.Purple
+}
+
+/**
+ * 5) Neon: tri zakosena metalna panela. Fokus: panel se brzo uveca (140 ms), neonski uglovi se
+ * "upale" sa dva kratka treptaja, oko ikonice se pojavi neonski krug, ispod njega ekvilajzer.
+ */
+@Composable
+private fun NeonMenu(items: List<HomeItem>, requesters: List<FocusRequester>, index: Int, focusEnabled: Boolean, onFocused: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        items.forEachIndexed { i, item ->
+            NeonSection(item, requesters[i], focusEnabled, previewFocus = focusEnabled && i == index) { onFocused(i) }
+        }
+    }
+}
+
+@Composable
+private fun NeonSection(item: HomeItem, requester: FocusRequester, focusEnabled: Boolean, previewFocus: Boolean, onFocused: () -> Unit) {
+    val inspection = LocalInspectionMode.current
+    var focused by remember { mutableStateOf(false) }
+    val on = focused || (inspection && previewFocus)
+    val (c1, c2) = neonColors(item.key)
+    val ignite by com.maverick.launcher.ui.components.rememberNeonIgnite(on)
+    val t by animateFloatAsState(if (on) 1f else 0f, tween(140, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "neonFocus")
+    val paths = remember { com.maverick.launcher.ui.components.NeonPaths() }
+    val iconData = when (item.key) {
+        "tv" -> com.maverick.launcher.ui.components.Neon.Icons.TV
+        "media" -> com.maverick.launcher.ui.components.Neon.Icons.CLAP
+        else -> com.maverick.launcher.ui.components.Neon.Icons.WAVE
+    }
+    Box(
+        modifier = Modifier
+            .then(item.sharedKey?.let { Modifier.sharedSection(it) } ?: Modifier)
+            .size(224.dp, 212.dp)
+            .focusRequester(requester)
+            .focusProperties { canFocus = focusEnabled }
+            .onFocusChanged { f ->
+                if (f.isFocused && !focused) onFocused()
+                focused = f.isFocused
+            }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick)
+            .graphicsLayer {
+                val s = 1f + 0.07f * t
+                scaleX = s
+                scaleY = s
+            }
+            .drawBehind {
+                val tt = t
+                if (tt > 0.003f) {
+                    val rr = size.maxDimension * 0.72f
+                    drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.13f * tt), Color.Transparent), center, rr), rr, center)
+                }
+                drawNeonPanel(paths, size, 26.dp.toPx(), ignite, left = c1, right = c2, strokeWidth = 2.4f * density)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(92.dp).drawBehind {
+                    val tt = t
+                    if (tt > 0.003f) {
+                        val r = size.minDimension / 2f * (0.86f + 0.14f * tt)
+                        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.16f * tt), Color.Black.copy(alpha = 0.22f * tt)), center, r), r, center)
+                        neonCircle(center, r, c1, ignite, 2.4f * density)
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                com.maverick.launcher.ui.components.NeonIcon(iconData, if (on) c1 else c1.copy(alpha = 0.8f), 48.dp, glow = { t }, stroke = 1.6f)
+            }
+            NeonWave(c1, on, Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(6.dp))
+            FitText(
+                item.label.uppercase(),
+                androidx.compose.ui.text.TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp),
+                color = if (on) Color.White else Color(0xFFC3C8D2),
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+            Text(
+                item.hint.uppercase(),
+                color = com.maverick.launcher.ui.components.Neon.Dim,
+                fontSize = 11.sp,
+                letterSpacing = 2.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp).height(16.dp),
+            )
+        }
+    }
+}
+
+/** Ekvilajzer ispod fokusirane ikonice (crta se samo dok je fokus, jedna animirana vrednost). */
+@Composable
+private fun NeonWave(color: Color, on: Boolean, modifier: Modifier = Modifier) {
+    val box = modifier.size(96.dp, 14.dp)
+    if (!on) { Spacer(box); return }
+    val inspection = LocalInspectionMode.current
+    val phase = if (inspection) remember { mutableFloatStateOf(0.3f) } else {
+        val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
+        tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1100, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
+    }
+    Box(
+        box.drawBehind {
+            val n = 29
+            val gap = size.width / n
+            val ph = phase.value * 2f * Math.PI.toFloat()
+            for (i in 0 until n) {
+                val u = i / (n - 1f)
+                val env = kotlin.math.sin(u * Math.PI.toFloat())
+                val a = env * (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(ph + i * 0.75f)))
+                val hh = (1.5f + a * 6f) * density
+                val x = gap * (i + 0.5f)
+                drawLine(color.copy(alpha = 0.25f * (0.3f + a)), Offset(x, size.height / 2 - hh), Offset(x, size.height / 2 + hh), strokeWidth = 4f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color.copy(alpha = 0.35f + 0.65f * a), Offset(x, size.height / 2 - hh), Offset(x, size.height / 2 + hh), strokeWidth = 1.6f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        },
+    )
 }

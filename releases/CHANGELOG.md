@@ -2,6 +2,22 @@
 
 All versions of **Maverick System**: the TV launcher (*Maverick Launcher*) and the phone remote (*Maverick Remote*, shown as *Maverick daljinski* in Serbian). APK files of older versions are kept in the [GitHub releases](https://github.com/Nikolabg91/Maverick-System/releases).
 
+## Launcher v0.6.0 – 2026-12-17
+
+A new theme for the TV launcher: **Neon**.
+
+### Downloads
+- `Maverick-Launcher-v0.6.0.apk` – TV launcher (Android 8.0+)
+- The phone remote is unchanged: `Maverick-Remote-v0.6.1.apk`
+
+Installed launchers offer this version by themselves.
+
+### Launcher
+- **Neon theme** (Settings → Appearance → Home screen → Neon): chamfered gunmetal panels with neon corner brackets (cyan / magenta) and neon line icons for TV, Cinema and Music. On focus a panel grows quickly, its brackets flicker on, and a neon ring and an equaliser appear around the icon. The menu is centred on the whole screen.
+- **Neon dock**: a metal bar with pointed ends and neon brackets that opens from the centre in a quarter of a second; items appear from the centre outwards, and the focused one gets a neon ring.
+- **Cyber neon background**: dark graphite with a fine grid and soft cyan and magenta glows. Choosing the Neon theme turns it on; it can be changed in Background color.
+- Top bar buttons, settings tiles and the section circle follow the Neon theme too.
+
 ## Remote v0.6.1 – 2026-12-17
 
 Fixes and a roomier layout for the phone remote.

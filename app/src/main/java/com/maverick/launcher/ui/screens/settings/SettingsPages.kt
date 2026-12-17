@@ -295,7 +295,7 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
         state.apps.filter { it.banner != null }.ifEmpty { state.apps }.take(5).map { it.packageName }
     }
     fun status(t: (StatusBarSettings) -> StatusBarSettings) = actions.updateSettings { it.copy(status = t(it.status)) }
-    val layouts = listOf(HomeLayout.BUBBLES to s.layoutBubbles, HomeLayout.SLIDER to s.layoutSlider, HomeLayout.BLOB to s.layoutBlob)
+    val layouts = listOf(HomeLayout.BUBBLES to s.layoutBubbles, HomeLayout.SLIDER to s.layoutSlider, HomeLayout.BLOB to s.layoutBlob, HomeLayout.NEON to "Neon")
     val modes = listOf(DockMode.ON_DEMAND to s.modeOnDemand, DockMode.ALWAYS to s.modeAlways)
     val sizes = listOf(DockSize.SMALL to s.sizeSmall, DockSize.MEDIUM to s.sizeMedium, DockSize.LARGE to s.sizeLarge)
     val gradientName = { g: GradientPreset -> s.gradientNames.getOrElse(g.ordinal) { g.name } }
@@ -314,7 +314,10 @@ fun AppearanceSettingsScreen(state: LauncherUiState, actions: LauncherActions, f
             item { Hint(s.layoutDesc) }
             layouts.forEach { (l, label) ->
                 item(key = "layout-$l") {
-                    CheckRow(label, state.settings.homeLayout == l, focusEnabled, radio = true) { actions.updateSettings { it.copy(homeLayout = l) } }
+                    CheckRow(label, state.settings.homeLayout == l, focusEnabled, radio = true) {
+                        // Neon dolazi sa svojom pozadinom (moze se promeniti posle).
+                        actions.updateSettings { it.copy(homeLayout = l, gradient = if (l == HomeLayout.NEON) GradientPreset.CYBER else it.gradient) }
+                    }
                 }
             }
         },

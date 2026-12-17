@@ -103,7 +103,10 @@ fun Dock(
 ) {
     val inspection = LocalInspectionMode.current
     val preview = LocalAnimPreview.current.takeIf { inspection }
-    val swirl = animation == com.maverick.launcher.data.DockAnimation.SWIRL
+    // Tema Neon: svoja traka (siljati krajevi, neonski uglovi), brzo otvaranje iz centra, bez vrtloga.
+    val neon = LocalSurfaceStyle.current == com.maverick.launcher.data.HomeLayout.NEON
+    val neonPaths = remember { NeonPaths() }
+    val swirl = animation == com.maverick.launcher.data.DockAnimation.SWIRL && !neon
     val inflate = remember { Animatable(if (inspection && visible) 1f else 0f) }
     val progress = { preview ?: inflate.value }
     val wobbleTime = remember { mutableFloatStateOf(0f) }
@@ -130,6 +133,10 @@ fun Dock(
         if (visible) {
             rendered = true
             inflate.snapTo(0f)
+            if (neon) {
+                inflate.animateTo(1f, tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                return@LaunchedEffect
+            }
             if (swirl) {
                 inflate.animateTo(1f, tween(950, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
                 return@LaunchedEffect
@@ -147,7 +154,7 @@ fun Dock(
             }
             inflate.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 140f))
         } else if (rendered) {
-            inflate.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
+            inflate.animateTo(0f, tween(if (neon) 150 else 200, easing = FastOutLinearInEasing))
             rendered = false
         }
     }
@@ -175,8 +182,8 @@ fun Dock(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = if (reorderKey != null) "◀  $focusedLabel  ▶" else focusedLabel,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
-            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = if (neon) 2.5.sp else 1.sp),
+            color = if (neon) Color(0xFFDFFAFF) else Color.White.copy(alpha = 0.85f),
             modifier = Modifier
                 .graphicsLayer { alpha = ((progress() - if (swirl) 0.7f else 0.55f) / (if (swirl) 0.3f else 0.45f)).coerceIn(0f, 1f) }
                 .padding(bottom = 10.dp),
@@ -186,6 +193,10 @@ fun Dock(
                 .drawBehind {
                     val p = progress()
                     if (p <= 0.001f) return@drawBehind
+                    if (neon) {
+                        drawNeonDock(neonPaths, p, bubble.toPx())
+                        return@drawBehind
+                    }
                     if (swirl && p < 1f) {
                         // Strelica (DockHandle) je 28dp iznad dna ekrana, a traka 24dp.
                         drawSwirlDock(p, size.height - 4.dp.toPx(), outline)
@@ -203,8 +214,8 @@ fun Dock(
                         baseFill = Color(0xFF0B111B).copy(alpha = 0.55f),
                     )
                 }
-                .padding(horizontal = bubble * 0.33f, vertical = bubble * 0.2f)
-                .graphicsLayer { alpha = ((progress() - if (swirl) 0.62f else 0.55f) / (if (swirl) 0.38f else 0.45f)).coerceIn(0f, 1f) }
+                .padding(horizontal = if (neon) bubble * NEON_DOCK_SIDE else bubble * 0.33f, vertical = if (neon) bubble * 0.24f else bubble * 0.2f)
+                .graphicsLayer { alpha = if (neon) 1f else ((progress() - if (swirl) 0.62f else 0.55f) / (if (swirl) 0.38f else 0.45f)).coerceIn(0f, 1f) }
                 .onPreviewKeyEvent { e ->
                     if (reorderKey != null) {
                         if (e.type == KeyEventType.KeyDown) when (e.key) {
@@ -223,13 +234,22 @@ fun Dock(
             horizontalArrangement = Arrangement.spacedBy(bubble * 0.27f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val total = navEntries.size + appEntries.size
+            // Neon: stavke se pojavljuju od centra ka krajevima (kratko, ostro).
+            fun reveal(idx: Int): Modifier = if (!neon) Modifier else Modifier.graphicsLayer {
+                val d = kotlin.math.abs(idx - (total - 1) / 2f)
+                val a = ((progress() - 0.3f - d * 0.04f) / 0.3f).coerceIn(0f, 1f)
+                alpha = a
+                translationY = (1f - a) * 8.dp.toPx()
+            }
             navEntries.forEachIndexed { i, entry ->
                 DockItem(
                     entry = entry,
                     seed = 100 + i * 7,
                     enabled = visible && interactive,
                     bubble = bubble,
-                    modifier = Modifier.focusRequester(requesters.getValue(entry.key)),
+                    modifier = reveal(i).focusRequester(requesters.getValue(entry.key)),
+                    neon = neon,
                     previewHighlight = i == 0 && grabFocus,
                     onFocused = { focusedLabel = entry.label },
                 )
@@ -237,6 +257,7 @@ fun Dock(
             if (appEntries.isNotEmpty() && navEntries.isNotEmpty()) {
                 Box(
                     Modifier
+                        .then(reveal((total - 1) / 2))
                         .width(1.dp)
                         .height(bubble * 0.6f)
                         .background(Color.White.copy(alpha = 0.2f)),
@@ -251,7 +272,8 @@ fun Dock(
                             seed = 200 + entry.key.hashCode() % 50,
                             enabled = visible && (interactive || moving),
                             bubble = bubble,
-                            modifier = Modifier.focusRequester(requesters.getValue(entry.key)),
+                            modifier = reveal(navEntries.size + i).focusRequester(requesters.getValue(entry.key)),
+                            neon = neon,
                             previewHighlight = (i == 0 && navEntries.isEmpty() && grabFocus) || moving,
                             onFocused = { focusedLabel = entry.label },
                         )
@@ -276,13 +298,18 @@ private fun DockItem(
     bubble: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     previewHighlight: Boolean = false,
+    neon: Boolean = false,
 ) {
+    val neonColor = Neon.forKey(entry.key)
+    val neonIcon = if (neon && entry.icon != null) Neon.Icons.forKey(entry.key) else null
     GlassBubble(
         onClick = entry.onClick,
         tint = entry.tint,
         seed = seed,
         focusEnabled = enabled,
-        focusedScale = 1.18f,
+        focusedScale = if (neon) 1.1f else 1.18f,
+        neonRing = neon,
+        neonColor = neonColor,
         onFocused = onFocused,
         previewHighlight = previewHighlight,
         onLongClick = entry.onLongClick,
@@ -290,6 +317,7 @@ private fun DockItem(
         modifier = modifier.size(bubble),
     ) {
         when {
+            neonIcon != null -> NeonIcon(neonIcon, neonColor, bubble * 0.5f)
             // Ikonica zadrzava svoje proporcije (Fit) i dovoljno mesta unutar mehura.
             entry.bitmap != null -> {
                 // Siroki logo (baner) koristi skoro celu sirinu mehura, kvadratna ikonica ~64% – uvek u svojim proporcijama.
@@ -327,14 +355,93 @@ fun DockHandle(onOpen: () -> Unit, focusEnabled: Boolean, modifier: Modifier = M
         focusEnabled = focusEnabled,
         focusedScale = 1.25f,
         onFocused = onOpen,
-        modifier = modifier.size(36.dp),
+        modifier = modifier.then(if (LocalSurfaceStyle.current == com.maverick.launcher.data.HomeLayout.NEON) Modifier.size(64.dp, 30.dp) else Modifier.size(36.dp)),
     ) {
         // tri tackice (kao "vise"), umesto strelice
         Icon(
             imageVector = Icons.Filled.MoreHoriz,
             contentDescription = com.maverick.launcher.ui.i18n.LocalStrings.current.openDock,
-            tint = Color.White.copy(alpha = 0.8f),
+            tint = if (LocalSurfaceStyle.current == com.maverick.launcher.data.HomeLayout.NEON) Neon.Cyan else Color.White.copy(alpha = 0.8f),
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+/** Bocni prostor neonske trake (siljati kraj + tamna ploca), u velicinama mehura. */
+private const val NEON_DOCK_SIDE = 1.1f
+
+/**
+ * Neonska traka: metalno telo sa siljatim krajevima koje se otvara iz centra ([p] 0..1),
+ * tamne kose ploce na krajevima i neonski uglovi (cyan levo, magenta desno) koji putuju sa krajevima.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNeonDock(paths: NeonPaths, p: Float, bubble: Float) {
+    val d = density
+    val h = size.height
+    val cx = size.width / 2f
+    val c = h * 0.42f
+    val halfW = max(c * 1.2f, size.width / 2f * p)
+    val l = cx - halfW
+    val r = cx + halfW
+    paths.body.hexBar(l, 0f, r, h, c)
+    val ii = 6f * d
+    paths.inner.hexBar(l + ii * 1.5f, ii, r - ii * 1.5f, h - ii, c - ii * 0.6f)
+    neonBody(paths.body, paths.inner, 0f, h)
+
+    val plateA = ((p - 0.55f) / 0.35f).coerceIn(0f, 1f)
+    if (plateA > 0f) {
+        val y0 = h * 0.16f
+        val y1 = h * 0.84f
+        val off = 10f * d
+        val e = c * (1f - 0.16f / 0.5f)
+        val pw = bubble * (NEON_DOCK_SIDE - 0.2f) - c * 0.35f
+        val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+            listOf(Color(0xFF202226).copy(alpha = plateA), Color(0xFF2E3137).copy(alpha = plateA)),
+        )
+        for (side in 0..1) {
+            val sx = if (side == 0) 1f else -1f
+            val ox = if (side == 0) l else r
+            paths.extra.apply {
+                reset()
+                moveTo(ox + sx * (e + off), y0)
+                lineTo(ox + sx * (c + pw), y0)
+                lineTo(ox + sx * (c + pw - h * 0.3f), y1)
+                lineTo(ox + sx * (e + off), y1)
+                lineTo(ox + sx * off, h / 2f)
+                close()
+            }
+            drawPath(paths.extra, brush)
+            drawPath(paths.extra, Color.White.copy(alpha = 0.07f * plateA), style = androidx.compose.ui.graphics.drawscope.Stroke(1f * d))
+        }
+    }
+
+    val accA = ((p - 0.3f) / 0.4f).coerceIn(0f, 1f)
+    if (accA > 0f) {
+        val g = 4f * d
+        val m = h / 2f
+        val seg = bubble * 1.4f
+        val w = 2.4f * d
+        paths.left.apply {
+            reset()
+            moveTo(l + c + seg, -g); lineTo(l + c - g * 0.4f, -g); lineTo(l - g, m); lineTo(l + c - g * 0.4f, h + g); lineTo(l + c + seg * 0.45f, h + g)
+        }
+        paths.right.apply {
+            reset()
+            moveTo(r - c - seg, -g); lineTo(r - c + g * 0.4f, -g); lineTo(r + g, m); lineTo(r - c + g * 0.4f, h + g); lineTo(r - c - seg * 0.45f, h + g)
+        }
+        neonStroke(paths.left, Neon.Cyan, accA, w)
+        neonStroke(paths.right, Neon.Magenta, accA, w)
+        // tanki dodatni segmenti na vrhu (kao na referenci), samo kad je traka dovoljno siroka
+        if (l + c + seg + bubble * 1.3f < cx - bubble * 0.3f) {
+        paths.extra.apply {
+            reset()
+            moveTo(l + c + seg + bubble * 0.3f, -g); lineTo(l + c + seg + bubble * 1.3f, -g)
+        }
+        neonStroke(paths.extra, Neon.Cyan, accA * 0.8f, w * 0.6f)
+        paths.extra.apply {
+            reset()
+            moveTo(r - c - seg - bubble * 0.3f, -g); lineTo(r - c - seg - bubble * 1.3f, -g)
+        }
+        neonStroke(paths.extra, Neon.Magenta, accA * 0.8f, w * 0.6f)
+        }
     }
 }

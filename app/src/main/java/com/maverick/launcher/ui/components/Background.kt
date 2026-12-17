@@ -23,7 +23,8 @@ fun GradientPreset.headerColor(): Color = lerp(Color(top), Color(bottom), 0.2f)
  * Staticna tamna pozadina izabranog gradijenta sa par mekih belih odsjaja.
  * Cetke se prave jednom po velicini (drawWithCache), pa crtanje skoro nista ne kosta.
  */
-fun Modifier.launcherBackground(preset: GradientPreset = GradientPreset.GRAPHITE): Modifier = drawWithCache {
+fun Modifier.launcherBackground(preset: GradientPreset = GradientPreset.GRAPHITE): Modifier =
+    if (preset == GradientPreset.CYBER) cyberBackground() else drawWithCache {
     val w = size.width
     val h = size.height
     val base = Brush.verticalGradient(listOf(Color(preset.top), Color(preset.bottom)))
@@ -35,6 +36,43 @@ fun Modifier.launcherBackground(preset: GradientPreset = GradientPreset.GRAPHITE
         drawRect(base)
         drawRect(g1)
         drawRect(g2)
+    }
+}
+
+/**
+ * Pozadina teme Neon: grafitni radijalni gradijent, blag cyan sjaj gore levo i magenta dole desno,
+ * fina mreza (svaka 4. linija malo jaca) koja se gubi ka ivicama. Sve staticno, keširano po velicini.
+ */
+private fun Modifier.cyberBackground(): Modifier = drawWithCache {
+    val w = size.width
+    val h = size.height
+    val base = Brush.radialGradient(
+        0f to Color(0xFF1E2126), 0.6f to Color(0xFF121417), 1f to Color(0xFF0B0C0E),
+        center = Offset(w * 0.5f, h * 0.45f), radius = maxOf(w, h) * 0.75f,
+    )
+    val cyan = Brush.radialGradient(listOf(Color(0xFF3EE8FF).copy(alpha = 0.085f), Color.Transparent), center = Offset(w * 0.16f, 0f), radius = w * 0.6f)
+    val mag = Brush.radialGradient(listOf(Color(0xFFFF3DF0).copy(alpha = 0.07f), Color.Transparent), center = Offset(w * 0.86f, h), radius = w * 0.6f)
+    val step = 24.dp.toPx()
+    val minor = androidx.compose.ui.graphics.Path()
+    val major = androidx.compose.ui.graphics.Path()
+    val cx = w / 2f
+    val cy = h / 2f
+    // Mreza simetricna oko centra ekrana (linija prolazi tacno kroz centar).
+    var i = 0
+    var x = cx - (cx / step).toInt() * step
+    while (x <= w) { val p = if (Math.round((x - cx) / step) % 4 == 0) major else minor; p.moveTo(x, 0f); p.lineTo(x, h); x += step; i++ }
+    var y = cy - (cy / step).toInt() * step
+    while (y <= h) { val p = if (Math.round((y - cy) / step) % 4 == 0) major else minor; p.moveTo(0f, y); p.lineTo(w, y); y += step }
+    val fade = { a: Float -> Brush.radialGradient(0f to Color.White.copy(alpha = a), 0.55f to Color.White.copy(alpha = a * 0.6f), 1f to Color.Transparent, center = Offset(cx, cy), radius = maxOf(w, h) * 0.62f) }
+    val minorBrush = fade(0.028f)
+    val majorBrush = fade(0.05f)
+    val px = androidx.compose.ui.graphics.drawscope.Stroke(1f)
+    onDrawBehind {
+        drawRect(base)
+        drawRect(cyan)
+        drawRect(mag)
+        drawPath(minor, minorBrush, style = px)
+        drawPath(major, majorBrush, style = px)
     }
 }
 

@@ -46,7 +46,7 @@ Built with Kotlin and Jetpack Compose for TV. The interface is fully bilingual, 
 
 | File | What it is | Runs on |
 |---|---|---|
-| [`Maverick-Launcher-v0.5.3.apk`](releases/Maverick-Launcher-v0.5.3.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
+| [`Maverick-Launcher-v0.6.0.apk`](releases/Maverick-Launcher-v0.6.0.apk) | the TV launcher | Android TV / Google TV / Android-x86 TV boxes, Android 8.0+ |
 | [`Maverick-Remote-v0.5.0.apk`](releases/Maverick-Remote-v0.5.0.apk) | the phone remote | Android phones, Android 8.0+ |
 
 What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). After this first install, both apps offer new versions by themselves (see [Updates](#updates)).
@@ -55,7 +55,7 @@ What's new in each version: [`releases/CHANGELOG.md`](releases/CHANGELOG.md). Af
 
 ```bash
 adb connect <tv-ip>:5555
-adb install -r Maverick-Launcher-v0.5.3.apk
+adb install -r Maverick-Launcher-v0.6.0.apk
 ```
 
 **Phone:** open the APK on the phone. Android asks once to allow installs from your browser or file manager.
@@ -134,10 +134,11 @@ When something needs ADB and it isn't allowed, the screen says so.
 ## The launcher
 
 ### Home screen
-- **Three themes**, applied to every glass element of the launcher:
+- **Four themes**, applied to every element of the launcher:
   - **Bubbles**: organic glass bubbles that wobble like jelly when they get focus.
   - **Slide bar**: one glass bar with a liquid indicator that follows focus.
   - **Big bubble**: one bubble across all sections that swells into a circle on the selected one.
+  - **Neon**: cyber style with chamfered gunmetal panels, neon corner brackets and line icons that flicker on when focused, a neon dock with pointed ends that opens from the centre, and its own grid background.
 - Sections:
   - **TV** opens your TV app (chosen on first use).
   - **Cinema** opens movies, series and YouTube.
@@ -382,6 +383,8 @@ Both apps are signed with the same key across versions, so updates install over 
 |---|---|
 | ![Big bubble](screenshots/03_home_big_bubble.png) | ![Slide bar](screenshots/02_home_slide_bar.png) |
 | Big bubble theme | Slide bar theme |
+| ![Neon](screenshots/36_home_neon.png) | ![Neon dock](screenshots/37_dock_neon.png) |
+| Neon theme | Neon dock |
 | ![Dock slide bar](screenshots/06_dock_slide_bar.png) | ![Dock](screenshots/05_home_dock.png) |
 | Dock with the slide bar theme | Dock |
 | ![Swirl](screenshots/07_dock_swirl.png) | ![Gradient](screenshots/08_home_no_profile_gradient.png) |

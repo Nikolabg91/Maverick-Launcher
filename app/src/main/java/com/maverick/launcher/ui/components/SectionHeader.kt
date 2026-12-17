@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -27,14 +28,23 @@ import com.maverick.launcher.ui.i18n.LocalStrings
 fun SectionCircle(screen: Screen, modifier: Modifier = Modifier, size: Dp = 92.dp) {
     val outline = remember { OutlineBuilder(48) }
     val title = LocalStrings.current.title(screen)
+    val neon = LocalSurfaceStyle.current == com.maverick.launcher.data.HomeLayout.NEON
+    val neonColor = Neon.forKey(when (screen) { Screen.MEDIA -> "media"; Screen.MUSIC -> "music"; Screen.APPS -> "apps"; Screen.SEARCH -> "tv"; else -> "settings" })
     Box(
         modifier = modifier
             .sharedSection(screen.sharedKey)
             .size(size)
             .drawBehind {
                 val r = this.size.minDimension / 2f
-                val path = outline.stadium(center.x, center.y, r, r)
-                drawGlass(path, center.x, center.y, r, r, screen.accent, highlight = 0.35f)
+                if (neon) {
+                    // Neon: metalni krug sa neonskim prstenom u boji sekcije.
+                    val rr = r - 4.dp.toPx()
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFF2D2F34), Color(0xFF17181B)), center, rr), rr, center)
+                    neonCircle(center, rr, neonColor, 1f, 2.2f * density)
+                } else {
+                    val path = outline.stadium(center.x, center.y, r, r)
+                    drawGlass(path, center.x, center.y, r, r, screen.accent, highlight = 0.35f)
+                }
             },
         contentAlignment = Alignment.Center,
     ) {

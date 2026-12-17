@@ -1,11 +1,11 @@
 {
   "launcher": {
-    "versionCode": 9,
-    "versionName": "0.5.3",
-    "apk": "Maverick-Launcher-v0.5.3.apk",
+    "versionCode": 10,
+    "versionName": "0.6.0",
+    "apk": "Maverick-Launcher-v0.6.0.apk",
     "notes": {
-      "sr": "Nova opcija Podešavanja → Opšte → Dijagnostika: log za praćenje problema (podešavanje launchera, ADB, Home servis, ažuriranja, greške i padovi). Log se otvara na telefonu preko QR koda ili čuva u Download.",
-      "en": "New Settings → General → Diagnostics: a debug log to track down problems (launcher setup, ADB, Home button service, updates, errors and crashes). Open it on a phone via a QR code or save it to Download."
+      "sr": "Nova tema Neon (Podešavanja → Izgled → Početni ekran → Neon): zakošeni metalni paneli sa neonskim uglovima i ikonama, neonska traka koja se otvara iz centra i Cyber neon pozadina. Animacije su brze i oštre.",
+      "en": "New Neon theme (Settings → Appearance → Home screen → Neon): chamfered metal panels with neon corners and icons, a neon dock that opens from the centre and a Cyber neon background. Animations are quick and crisp."
     }
   },
   "remote": {

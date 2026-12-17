@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Maverick – tema Cyber Neon (mockup)</title>
+<style>
+  :root{
+    --cyan:#3ee8ff; --blue:#5b8cff; --orange:#ff8a3d; --pink:#ff4fa3;
+    --purple:#b46bff; --mag:#ff3df0; --txt:#e9ecf2; --dim:#8a909c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0c0d10;font-family:"Inter","Segoe UI",Roboto,sans-serif;color:var(--txt)}
+  .screen{width:1920px;height:1080px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse 900px 500px at 20% 0%, rgba(62,232,255,.07), transparent 70%),
+      radial-gradient(ellipse 900px 600px at 85% 100%, rgba(255,61,240,.06), transparent 70%),
+      radial-gradient(ellipse at center, #1d2025 0%, #121417 75%);
+  }
+  /* blaga mreža kao na referenci */
+  .screen::before{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:48px 48px;pointer-events:none}
+
+  /* zakošeni neumorfni panel: oblik crta JS (svg), sadržaj ide preko */
+  .cham{position:relative}
+  .cham > svg.frame{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);overflow:visible;pointer-events:none}
+  .cham > .in{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+
+  .neon{filter:drop-shadow(0 0 2px currentColor) drop-shadow(0 0 8px currentColor)}
+  .neon-strong{filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 14px currentColor) drop-shadow(0 0 28px currentColor)}
+  svg.ic{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- gornja traka ---------- */
+  .top{position:absolute;top:56px;left:96px;right:96px;height:96px;display:flex;align-items:center;gap:22px}
+  .weather{display:flex;align-items:center;gap:22px}
+  .weather .temp{font-size:44px;font-weight:300;letter-spacing:1px}
+  .weather .date{font-size:20px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;line-height:1.5}
+  .weather .date b{color:var(--txt);font-weight:600;letter-spacing:2px}
+  .spacer{flex:1}
+  .tb{width:72px;height:64px}
+  .pill{height:64px;padding:0 30px}
+  .pill .in{gap:12px;font-size:20px;letter-spacing:2px;font-weight:600}
+  .clock{width:250px;height:84px}
+  .clock .in{font-size:54px;font-weight:200;letter-spacing:4px;color:#dffaff;
+     text-shadow:0 0 6px var(--cyan),0 0 18px rgba(62,232,255,.7),0 0 40px rgba(62,232,255,.35)}
+  .clock .in small{font-size:18px;margin-left:8px;color:var(--dim);text-shadow:none;letter-spacing:2px;align-self:flex-start;margin-top:16px}
+
+  /* ---------- sekcije ---------- */
+  .sections{position:absolute;top:300px;left:0;right:0;display:flex;justify-content:center;gap:90px}
+  .sec{width:400px;height:360px}
+  .sec .in{flex-direction:column;gap:26px}
+  .sec .label{font-size:26px;font-weight:700;letter-spacing:8px}
+  .sec .sub{font-size:16px;color:var(--dim);letter-spacing:3px;margin-top:-14px}
+  .ring{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+  .sec.focus{transform:scale(1.08)}
+  .sec.focus .ring{border:3px solid currentColor;
+     box-shadow:0 0 10px currentColor,0 0 30px currentColor, inset 0 0 18px rgba(255,138,61,.35);
+     background:radial-gradient(circle,rgba(255,138,61,.12),rgba(0,0,0,.25) 70%)}
+  .wave{position:absolute;bottom:-34px;left:50%;transform:translateX(-50%);display:flex;gap:3px;align-items:center;height:16px}
+  .wave i{display:block;width:2px;border-radius:2px;background:currentColor;box-shadow:0 0 6px currentColor}
+
+  /* ---------- dock ---------- */
+  .dockwrap{position:absolute;left:0;right:0;bottom:70px;display:flex;justify-content:center}
+  .dock{width:1240px;height:120px}
+  .dock .in{gap:54px}
+  .dock .slot{width:84px;height:84px;display:flex;align-items:center;justify-content:center;border-radius:50%;position:relative}
+  .dock .slot.focus{border:2.5px solid var(--purple);color:var(--purple);
+     box-shadow:0 0 8px var(--purple),0 0 24px rgba(180,107,255,.7),inset 0 0 14px rgba(180,107,255,.3)}
+  .dock .sep{width:2px;height:56px;background:linear-gradient(transparent,rgba(255,255,255,.14),transparent)}
+  .hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:var(--dim);font-size:16px;letter-spacing:4px}
+
+  /* ---------- Bioskop ---------- */
+  .head{position:absolute;top:56px;left:96px;right:96px;height:110px;display:flex;align-items:center;gap:30px}
+  .secCircle{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--orange);
+     border:2.5px solid var(--orange);box-shadow:0 0 8px var(--orange),0 0 26px rgba(255,138,61,.5);
+     background:radial-gradient(circle,#2d2a28,#17181b)}
+  .htitle{font-size:34px;font-weight:700;letter-spacing:10px}
+  .tabs{width:620px;height:76px;margin-left:30px}
+  .tabs .in{gap:0;justify-content:space-around;font-size:22px;letter-spacing:4px;font-weight:600;color:var(--dim)}
+  .tabs .t{position:relative;padding:10px 26px}
+  .tabs .t.sel{color:#fff}
+  .tabs .t.sel::after{content:"";position:absolute;left:18px;right:18px;bottom:-4px;height:3px;border-radius:3px;
+     background:linear-gradient(90deg,var(--cyan),var(--mag));box-shadow:0 0 8px var(--cyan),0 0 16px var(--mag)}
+  .search{width:330px;height:68px}
+  .search .in{justify-content:flex-start;padding-left:26px;gap:16px;color:var(--dim);font-size:20px;letter-spacing:2px}
+
+  .shelf{position:absolute;left:96px;right:0}
+  .shelf h3{font-size:22px;letter-spacing:6px;font-weight:700;margin-bottom:26px;display:flex;align-items:center;gap:14px}
+  .shelf h3 .dot{width:10px;height:10px;transform:rotate(45deg);background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .row{display:flex;gap:40px}
+  .card{position:relative}
+  .card .in{padding:0;align-items:stretch}
+  .poster{width:100%;height:100%;position:relative;overflow:hidden}
+  .poster .ttl{position:absolute;left:26px;bottom:24px;right:26px}
+  .poster .ttl b{display:block;font-size:26px;letter-spacing:1px}
+  .poster .ttl span{font-size:16px;color:#c3c8d2;letter-spacing:2px}
+  .badge{position:absolute;right:22px;bottom:22px;padding:6px 12px;font-size:13px;letter-spacing:2px;font-weight:700;
+     border:1.5px solid currentColor;border-radius:6px;background:rgba(10,11,14,.7)}
+  .prog{position:absolute;left:26px;right:26px;bottom:12px;height:4px;background:rgba(255,255,255,.12);border-radius:3px}
+  .prog i{display:block;height:100%;border-radius:3px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .card.focus{transform:scale(1.06)}
+  .tag{position:absolute;right:40px;top:52px;font-size:14px;letter-spacing:3px;color:var(--dim);
+     border:1px solid rgba(255,255,255,.15);padding:8px 16px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<!-- ========================= HOME ========================= -->
+<section class="screen" id="home">
+  <div class="top">
+    <div class="weather">
+      <svg class="ic neon" style="color:var(--cyan)" width="58" height="58" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg>
+      <div class="temp">12°</div>
+      <div class="date"><b>ČETVRTAK</b><br>17. DECEMBAR</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="cham tb" data-c="14"><div class="in"><svg class="ic neon" style="color:var(--cyan)" width="30" height="30" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></div></div>
+    <div class="cham tb" data-c="14"><div class="in"><svg class="ic neon" style="color:var(--blue)" width="30" height="30" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></div></div>
+    <div class="cham pill" data-c="14"><div class="in"><svg class="ic neon" style="color:var(--purple)" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>PROFIL</div></div>
+    <div class="cham tb" data-c="14"><div class="in"><svg class="ic neon" style="color:var(--pink)" width="30" height="30" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></div></div>
+    <div class="cham tb" data-c="14"><div class="in"><svg class="ic neon" style="color:var(--orange)" width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div></div>
+    <div class="cham clock" data-c="20" data-acc="cyan"><div class="in">21:47</div></div>
+  </div>
+
+  <div class="sections">
+    <div class="cham sec" data-c="40" style="color:var(--cyan)">
+      <div class="in">
+        <div class="ring"><svg class="ic neon" width="86" height="86" viewBox="0 0 24 24" style="stroke-width:1.6"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M10 8.2v5.6l4.6-2.8z"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <div class="label" style="color:var(--txt)">TV</div>
+        <div class="sub">UŽIVO KANALI</div>
+      </div>
+    </div>
+    <div class="cham sec focus" data-c="40" data-acc="focus" style="color:var(--orange)">
+      <div class="in">
+        <div class="ring neon-free">
+          <svg class="ic neon-strong" width="86" height="86" viewBox="0 0 24 24" style="stroke-width:1.6"><path d="M3 10h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 10l-.6-3.4a1 1 0 0 1 .8-1.2l15.6-2.7a1 1 0 0 1 1.2.8L20.6 7z"/><path d="M7.5 4.6l2.6 3.6M12.4 3.8 15 7.4"/><path d="M3 14h18"/></svg>
+          <div class="wave" id="wave1"></div>
+        </div>
+        <div class="label" style="color:#fff;text-shadow:0 0 12px rgba(255,138,61,.6)">BIOSKOP</div>
+        <div class="sub">FILMOVI · SERIJE · TUBE</div>
+      </div>
+    </div>
+    <div class="cham sec" data-c="40" style="color:var(--pink)">
+      <div class="in">
+        <div class="ring"><svg class="ic neon" width="86" height="86" viewBox="0 0 24 24" style="stroke-width:1.6"><path d="M3 12h1M6 9v6M9 6v12M12 3v18M15 7v10M18 10v4M21 12h0"/></svg></div>
+        <div class="label" style="color:var(--txt)">MUZIKA</div>
+        <div class="sub">PLEJLISTE · RADIO</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dockwrap">
+    <div class="cham dock" data-c="58" data-dock="1">
+      <div class="in">
+        <div class="slot" style="color:var(--blue)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><rect x="3" y="3" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="3" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="3" width="4.5" height="4.5" rx="1"/><rect x="3" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="3" y="16.5" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1"/></svg></div>
+        <div class="slot" style="color:var(--cyan)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <div class="slot" style="color:var(--orange)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><path d="M3 10h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 10l-.6-3.4a1 1 0 0 1 .8-1.2l15.6-2.7a1 1 0 0 1 1.2.8L20.6 7z"/><path d="M7.5 4.6l2.6 3.6M12.4 3.8 15 7.4"/></svg></div>
+        <div class="slot" style="color:var(--pink)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><path d="M3 12h1M6 9v6M9 6v12M12 3v18M15 7v10M18 10v4M21 12h0"/></svg></div>
+        <div class="sep"></div>
+        <div class="slot focus"><svg class="ic neon" width="42" height="42" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg><div class="wave" id="wave2"></div></div>
+        <div class="slot" style="color:var(--blue)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></div>
+        <div class="slot" style="color:var(--cyan)"><svg class="ic neon" width="46" height="46" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">TRAKA · DUGO PRITISNI OK ZA MENI</div>
+</section>
+
+<!-- ========================= BIOSKOP ========================= -->
+<section class="screen" id="cinema">
+  <div class="head">
+    <div class="secCircle"><svg class="ic neon" width="50" height="50" viewBox="0 0 24 24"><path d="M3 10h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 10l-.6-3.4a1 1 0 0 1 .8-1.2l15.6-2.7a1 1 0 0 1 1.2.8L20.6 7z"/><path d="M7.5 4.6l2.6 3.6M12.4 3.8 15 7.4"/></svg></div>
+    <div class="htitle">BIOSKOP</div>
+    <div class="cham tabs" data-c="26" data-acc="tabs"><div class="in">
+      <div class="t sel">FILMOVI</div><div class="t">SERIJE</div><div class="t">TUBE</div>
+    </div></div>
+    <div class="spacer"></div>
+    <div class="cham search" data-c="18"><div class="in"><svg class="ic neon" style="color:var(--cyan)" width="28" height="28" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Pretraži…</div></div>
+    <div class="cham clock" data-c="20" data-acc="cyan"><div class="in">21:47</div></div>
+  </div>
+
+  <div class="shelf" style="top:230px">
+    <h3><span class="dot"></span>NOVO</h3>
+    <div class="row">
+      <div class="cham card focus" data-c="30" data-acc="focuscyan" style="width:760px;height:340px"><div class="in"><div class="poster" style="background:
+          radial-gradient(circle at 75% 40%, rgba(62,232,255,.55), transparent 35%),
+          radial-gradient(circle at 30% 80%, rgba(255,61,240,.45), transparent 45%),
+          linear-gradient(135deg,#1a2342,#2a1236 60%,#0d0f18)">
+          <div class="ttl"><b>Neonski horizont</b><span>NAUČNA FANTASTIKA · 2026</span></div>
+          <div class="badge" style="color:var(--cyan)">STREAMLY</div></div></div></div>
+      <div class="cham card" data-c="30" style="width:520px;height:340px"><div class="in"><div class="poster" style="background:
+          radial-gradient(circle at 60% 30%, rgba(255,138,61,.55), transparent 40%),
+          linear-gradient(160deg,#3a1f12,#191a20 70%)">
+          <div class="ttl"><b>Poslednji voz</b><span>TRILER · 2026</span></div>
+          <div class="badge" style="color:var(--orange)">FLIXWAVE</div></div></div></div>
+      <div class="cham card" data-c="30" style="width:520px;height:340px"><div class="in"><div class="poster" style="background:
+          radial-gradient(circle at 40% 40%, rgba(180,107,255,.5), transparent 40%),
+          linear-gradient(200deg,#21143a,#121318 70%)">
+          <div class="ttl"><b>Tiha obala</b><span>DRAMA · 2025</span></div>
+          <div class="badge" style="color:var(--purple)">STREAMLY</div></div></div></div>
+    </div>
+  </div>
+
+  <div class="shelf" style="top:680px">
+    <h3><span class="dot" style="background:var(--mag);box-shadow:0 0 8px var(--mag)"></span>NASTAVI DA GLEDAŠ</h3>
+    <div class="row">
+      <div class="cham card" data-c="22" style="width:400px;height:226px"><div class="in"><div class="poster" style="background:radial-gradient(circle at 70% 30%,rgba(91,140,255,.5),transparent 45%),linear-gradient(135deg,#141c33,#111216)">
+        <div class="ttl" style="bottom:30px"><b style="font-size:21px">Ledeni grad</b><span>S2 · E4</span></div><div class="prog"><i style="width:62%"></i></div></div></div></div>
+      <div class="cham card" data-c="22" style="width:400px;height:226px"><div class="in"><div class="poster" style="background:radial-gradient(circle at 30% 40%,rgba(255,79,163,.45),transparent 45%),linear-gradient(135deg,#2d1022,#111216)">
+        <div class="ttl" style="bottom:30px"><b style="font-size:21px">Ponoćna kuhinja</b><span>VIEWTUBE</span></div><div class="prog"><i style="width:28%"></i></div></div></div></div>
+      <div class="cham card" data-c="22" style="width:400px;height:226px"><div class="in"><div class="poster" style="background:radial-gradient(circle at 60% 60%,rgba(62,232,255,.4),transparent 45%),linear-gradient(135deg,#0f2a2d,#111216)">
+        <div class="ttl" style="bottom:30px"><b style="font-size:21px">Dubina</b><span>DOKUMENTARNI</span></div><div class="prog"><i style="width:85%"></i></div></div></div></div>
+      <div class="cham card" data-c="22" style="width:400px;height:226px"><div class="in"><div class="poster" style="background:radial-gradient(circle at 50% 30%,rgba(255,138,61,.45),transparent 45%),linear-gradient(135deg,#2b1a0e,#111216)">
+        <div class="ttl" style="bottom:30px"><b style="font-size:21px">Pustinjski let</b><span>AVANTURA</span></div><div class="prog"><i style="width:45%"></i></div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+// zakošeni okvir: neumorfno telo + neonski uglovi (cyan levo, magenta desno)
+const NS="http://www.w3.org/2000/svg";
+let uid=0;
+function oct(x,y,w,h,c){return `M${x+c},${y} H${x+w-c} L${x+w},${y+c} V${y+h-c} L${x+w-c},${y+h} H${x+c} L${x},${y+h-c} V${y+c} Z`;}
+function hexBar(x,y,w,h,c){ // šiljati krajevi kao na referenci
+  const m=h/2;return `M${x+c},${y} H${x+w-c} L${x+w},${y+m} L${x+w-c},${y+h} H${x+c} L${x},${y+m} Z`;}
+document.querySelectorAll('.cham').forEach(el=>{
+  const P=14,w=el.offsetWidth,h=el.offsetHeight,c=+el.dataset.c||16,acc=el.dataset.acc,dock=el.dataset.dock;
+  const W=w+2*P,H=h+2*P,id='g'+(uid++);
+  const shape=dock?hexBar:oct, cc=dock?c*0.55:c;
+  let s=`<defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454850"/><stop offset=".45" stop-color="#2c2f35"/><stop offset="1" stop-color="#1b1d21"/></linearGradient>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.28)"/><stop offset="1" stop-color="rgba(255,255,255,.02)"/></linearGradient>
+    <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202226"/><stop offset="1" stop-color="#2e3137"/></linearGradient>
+    <filter id="${id}s" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".7"/><feDropShadow dx="0" dy="-2" stdDeviation="3" flood-color="#fff" flood-opacity=".05"/></filter>
+  </defs>`;
+  s+=`<path d="${shape(P,P,w,h,cc)}" fill="url(#${id}b)" filter="url(#${id}s)"/>`;
+  s+=`<path d="${shape(P+1,P+1,w-2,h-2,cc)}" fill="none" stroke="url(#${id}r)" stroke-width="1.5"/>`;
+  s+=`<path d="${shape(P+7,P+7,w-14,h-14,Math.max(cc-5,2))}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.2"/>`;
+  if(dock){ // tamne zakošene ploče na krajevima
+    const pw=110;
+    s+=`<path d="M${P+cc+10},${P+14} H${P+cc+pw} L${P+cc+pw-40},${P+h-14} H${P+cc+10} L${P+20},${P+h/2} Z" fill="url(#${id}p)" stroke="rgba(255,255,255,.07)"/>`;
+    s+=`<path d="M${P+w-cc-10},${P+14} H${P+w-cc-pw+40} L${P+w-cc-pw},${P+h-14} H${P+w-cc-10} L${P+w-20},${P+h/2} Z" fill="url(#${id}p)" stroke="rgba(255,255,255,.07)"/>`;
+  }
+  // neonski akcenti
+  const g=4; // razmak od tela
+  const L=(col,d,wd=2.5)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${col}) drop-shadow(0 0 10px ${col})"/>`;
+  const x0=P-g,y0=P-g,x1=P+w+g,y1=P+h+g;
+  if(dock){
+    const m=(y0+y1)/2, k=cc+g;
+    s+=L('#3ee8ff',`M${x0+k+160},${y0} H${x0+k} L${x0},${m} L${x0+k},${y1} H${x0+k+60}`);
+    s+=L('#ff3df0',`M${x1-k-160},${y0} H${x1-k} L${x1},${m} L${x1-k},${y1} H${x1-k-60}`);
+    s+=L('#3ee8ff',`M${x0+k+200},${y0} H${x0+k+330}`,1.5);
+    s+=L('#ff3df0',`M${x1-k-200},${y0} H${x1-k-330}`,1.5);
+  } else if(acc){
+    const k=c+g, seg=Math.min(w*0.22,120);
+    const cl = acc==='focus'?'#ff8a3d': acc==='focuscyan'?'#3ee8ff':'#3ee8ff';
+    const cr = acc==='focus'?'#ff3df0': acc==='focuscyan'?'#ff3df0':'#ff3df0';
+    s+=L(cl,`M${x0+k+seg},${y0} H${x0+k} L${x0},${y0+k} V${y1-k} L${x0+k},${y1} H${x0+k+seg*0.5}`, acc==='tabs'||acc==='cyan'?2:3);
+    s+=L(cr,`M${x1-k-seg},${y1} H${x1-k} L${x1},${y1-k} V${y0+k} L${x1-k},${y0} H${x1-k-seg*0.5}`, acc==='tabs'||acc==='cyan'?2:3);
+  }
+  const po=el.querySelector('.poster');
+  if(po){const k=c-6;po.style.clipPath=`polygon(${k}px 0,calc(100% - ${k}px) 0,100% ${k}px,100% calc(100% - ${k}px),calc(100% - ${k}px) 100%,${k}px 100%,0 calc(100% - ${k}px),0 ${k}px)`;
+    po.style.margin='6px';po.style.width='calc(100% - 12px)';po.style.height='calc(100% - 12px)';}
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','frame');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;el.prepend(svg);
+});
+// talasni oblik ispod fokusiranog
+function wave(id,n,col){const e=document.getElementById(id);if(!e)return;e.style.color=col;
+  for(let i=0;i<n;i++){const t=i/(n-1),a=Math.sin(t*Math.PI)*(0.35+0.65*Math.abs(Math.sin(i*1.7)));
+    const b=document.createElement('i');b.style.height=(2+a*14)+'px';b.style.opacity=.35+a*.65;e.appendChild(b);}}
+wave('wave1',31,'#ff8a3d');wave('wave2',21,'#b46bff');
+</script>
+</body>
+</html>
